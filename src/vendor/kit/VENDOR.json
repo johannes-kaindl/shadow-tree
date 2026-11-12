@@ -5,5 +5,6 @@
   "vendored": "folder-hide.ts, vault-path.ts",
   "code_kit_version": "0.24.0",
   "code_kit_sha": "c3117a3",
-  "code_kit_vendored": "settings.ts, i18n.ts, ignore.ts"
+  "code_kit_vendored": "settings.ts, i18n.ts, ignore.ts",
+  "license": "AGPL-3.0-or-later"
 }
