@@ -13,7 +13,7 @@
  */
 import { argv, cwd, exit } from "node:process";
 
-import { Cdp, attachTo, openExisting, requireUntil, requireVisible, schliesseEinstellungen } from "../../tools/obsidian-cdp/cdp.js";
+import { Cdp, attachTo, bereiteInstanzVor, openExisting, requireUntil, requireVisible, schliesseEinstellungen } from "../../tools/obsidian-cdp/cdp.js";
 import { capture, setWindowSize, writeShot, type Rect } from "../../tools/obsidian-cdp/shot.js";
 import { buildVault, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
 
@@ -90,6 +90,11 @@ async function main(): Promise<void> {
   let revealed = false;
   try {
     await requireVisible(ws);
+    // Frisches Profil: Vertrauensdialog bestätigen, Restricted Mode aufheben, Plugin laden, Aufnahmesprache setzen. Ohne den Aufruf zeigt jedes Bild
+    // den Vertrauensdialog, und das Plugin fehlt im Renderer (Brücke README § Frisches Profil vorbereiten).
+    const vor = await bereiteInstanzVor(ws, { pluginIds: [PLUGIN_ID], nurVault: REPO_NAME, sprache: "en" });
+    console.log(`Instanz: ${vor.hinweis}`);
+
     const sprache = await ws.evaluate<{ lang: string }>(`return { lang: window.moment ? window.moment.locale() : "?" };`);
     if (!sprache.lang.startsWith("en")) throw new Error(`Oberfläche ist „${sprache.lang}“, nicht Englisch — obsidian.json UND localStorage["language"] auf "en", dann Neustart.`);
 
