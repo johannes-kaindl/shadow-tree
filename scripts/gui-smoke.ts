@@ -14,16 +14,8 @@
  *
  * ## Zweitinstanz (eigenes Profil, eigener Port — NICHT die reguläre Instanz anfassen; `--port` ist Pflicht)
  *
- *   echo "$STAGING_VAULTS_DIR"                                         # muss gesetzt sein
- *   npm run build && npm run smoke:gui -- --setup
- *   UD=/tmp/obs-test-shadow-tree; mkdir -p "$UD"
- *   lsof -nP -iTCP:9390 -sTCP:LISTEN && echo "Port belegt — anderen nehmen"
- *   node -e 'const p=process.env.STAGING_VAULTS_DIR+"/shadow-tree";require("fs").writeFileSync(process.argv[1]+"/obsidian.json",JSON.stringify({vaults:{"shadow-tree":{path:p,ts:Date.now(),open:true}},language:"en"}))' "$UD"
- *   cp ~/Library/Application\ Support/obsidian/obsidian-*.asar "$UD"/   # aktuelle Version statt gebündelter
- *   /Applications/Obsidian.app/Contents/MacOS/Obsidian --user-data-dir="$UD" --remote-debugging-port=9390 &
- *   python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label shadow-tree --intent "GUI-Smoke" --exclusive focus --port 9390 --ttl 900
- *   npm run smoke:gui -- --port 9390
- *   python3 ~/.claude/hooks/obsidian-cdp-lock.py release --port 9390
+ * Lauf: `tools/obsidian-cdp/messlauf.sh` (Dach, README § Messlauf in einem Aufruf) startet die Zweitinstanz, hält den Lock (`--exclusive focus`, davor, mit `export`)
+ * und räumt auf; das Rezept steht nur dort. Für diesen Treiber: `REPO=shadow-tree PORT=9390` (Port als Vorschlag, jeder freie geht).
  *
  * Ein frisches Profil fragt „Trust author?“ und startet im Restricted Mode — `bereiteInstanzVor` bestätigt
  * den Dialog und hebt den Modus auf, bevor etwas gemessen wird. Prozess der Zweitinstanz je Messlauf neu
