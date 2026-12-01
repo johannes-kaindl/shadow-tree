@@ -1,4 +1,5 @@
-import { mergeSettings } from "../vendor/kit/settings";
+import { arrayThen, validateSettings } from "../vendor/kit/settings_schema";
+import { isRecord } from "../vendor/kit/is-record";
 import { normalizeFolderPath } from "../vendor/kit/ignore";
 
 export type PinState = "show" | "hide";
@@ -41,31 +42,22 @@ export function parseExtensions(raw: string): string[] {
 
 function sanitizePins(raw: unknown): Record<string, PinState> {
   const out: Record<string, PinState> = {};
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return out;
-  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+  if (!isRecord(raw)) return out;
+  for (const [k, v] of Object.entries(raw)) {
     const path = normalizeFolderPath(k);
     if (path !== "" && (v === "show" || v === "hide")) out[path] = v;
   }
   return out;
 }
 
-/** mergeSettings hebt fehlende Felder auf Defaults; danach wird jedes Feld einzeln auf seinen Typ geprüft,
- *  damit ein kaputtes Feld nur sich selbst zurücksetzt (CORE-DATA-01: nicht still alles verwerfen). */
+/** code-kit `validateSettings`: jedes Feld wird einzeln auf die Form seiner Vorgabe geprüft, ein kaputtes Feld setzt nur sich selbst zurück
+ *  (CORE-DATA-01: nicht still alles verwerfen); Pins und die verwaltete Sync-Liste haben eigene Prüfer. */
 export function loadSettings(raw: unknown): ShadowTreeSettings {
-  const merged = mergeSettings(DEFAULT_SETTINGS, raw);
-  const src = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
-  return {
-    ...merged,
-    version: 1,
-    hideEmpty: typeof src.hideEmpty === "boolean" ? src.hideEmpty : DEFAULT_SETTINGS.hideEmpty,
-    relevantExtensions: typeof src.relevantExtensions === "string" ? src.relevantExtensions : DEFAULT_SETTINGS.relevantExtensions,
-    ignorePatterns: typeof src.ignorePatterns === "string" ? src.ignorePatterns : DEFAULT_SETTINGS.ignorePatterns,
-    pins: sanitizePins(src.pins),
-    syncExclude: typeof src.syncExclude === "boolean" ? src.syncExclude : false,
-    syncManaged: Array.isArray(src.syncManaged)
-      ? src.syncManaged.filter((x): x is string => typeof x === "string").map(normalizeFolderPath).filter((x) => x !== "")
-      : [],
-  };
+  return validateSettings(DEFAULT_SETTINGS, raw, {
+    version: () => 1,
+    pins: (v) => sanitizePins(v),
+    syncManaged: arrayThen((items) => items.filter((x): x is string => typeof x === "string").map(normalizeFolderPath).filter((x) => x !== "")),
+  });
 }
 
 export function withPin(s: ShadowTreeSettings, path: string, state: PinState | null): ShadowTreeSettings {

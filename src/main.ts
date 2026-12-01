@@ -1,8 +1,10 @@
-import { Notice, Plugin, TFolder, getLanguage, setIcon } from "obsidian";
+import { Notice, Plugin, TFolder, setIcon } from "obsidian";
 import "./i18n/strings";
-import { pickLang, setLang, t } from "./vendor/kit/i18n";
+import { t } from "./vendor/kit/i18n";
+import { initPluginLanguage } from "./vendor/kit-obsidian/plugin-language";
+import { watchFolder, type FolderWatch } from "./vendor/kit-obsidian/watch-folder";
+import { debounced, type Debounced } from "./vendor/kit/debounce";
 import { tn } from "./i18n/strings";
-import { createDebouncer, type Debouncer, type Timers } from "./core/debounce";
 import { evaluate, evaluateSyncTargets, rulesFromSettings, type HiddenFolder } from "./core/evaluate";
 import { ribbonState } from "./core/hidden-view";
 import { loadSettings, pinOf, withPin, type PinState, type ShadowTreeSettings } from "./core/settings";
@@ -25,9 +27,8 @@ export type SyncStatus =
 export const VIEW_DEBOUNCE_MS = 250;
 export const SYNC_DEBOUNCE_MS = 3000;
 
-function safeGetLanguage(): string | null {
-  try { return getLanguage(); } catch { return null; }
-}
+/** Zeitgeber, injizierbar für Tests (`window.setTimeout` im Plugin). */
+export interface Timers { set: (cb: () => void, ms: number) => number; clear: (id: number) => void; }
 
 export default class ShadowTreePlugin extends Plugin {
   settings: ShadowTreeSettings = loadSettings(null);
@@ -45,8 +46,8 @@ export default class ShadowTreePlugin extends Plugin {
 
   private sheet: FolderHideHandle | null = null;
   private ribbon: HTMLElement | null = null;
-  private viewDebounce!: Debouncer;
-  private syncDebounce!: Debouncer;
+  private viewWatch: FolderWatch | null = null;
+  private syncDebounce!: Debounced<[], void>;
   private lastSync: SyncStatus = { kind: "pending" };
   /** Nach einem Wurf von `setIgnoreFolders` ist unklar, ob Sync die Liste gespeichert hat: der nächste Lauf schreibt
    *  dieselbe Liste noch einmal, auch wenn der Plan „unverändert“ sagt. */
@@ -55,18 +56,22 @@ export default class ShadowTreePlugin extends Plugin {
   private unloaded = false;
 
   async onload(): Promise<void> {
-    setLang(pickLang(safeGetLanguage()));
+    initPluginLanguage();
     this.settings = loadSettings(await this.loadData());
-    this.viewDebounce = createDebouncer(() => { this.recompute(); }, VIEW_DEBOUNCE_MS, this.timers);
-    this.syncDebounce = createDebouncer(() => { this.applySync(); }, SYNC_DEBOUNCE_MS, this.timers);
+    this.syncDebounce = debounced(() => { this.applySync(); }, SYNC_DEBOUNCE_MS, {
+      setTimeout: (cb: () => void, ms: number) => this.timers.set(cb, ms),
+      clearTimeout: (id: number) => { this.timers.clear(id); },
+    });
 
     this.ribbon = this.addRibbonIcon("eye-off", tn("ribbon.hiding", 0), () => { this.toggleReveal(); });
     this.ribbon.setAttribute("aria-pressed", "true");
     this.addCommand({ id: "toggle-hidden-folders", name: t("cmd.toggle"), callback: () => { this.toggleReveal(); } });
 
-    this.registerEvent(this.app.vault.on("create", () => { this.viewDebounce.schedule(); }));
-    this.registerEvent(this.app.vault.on("delete", () => { this.viewDebounce.schedule(); }));
-    this.registerEvent(this.app.vault.on("rename", () => { this.viewDebounce.schedule(); }));
+    // Ganzer Vault (Wurzel), nur Struktur-Ereignisse; obsidian-kit `watchFolder` meldet sich ab Layout-Bereitschaft und entprellt über code-kit `debounced`.
+    this.viewWatch = watchFolder(this.app, this, {
+      folder: "", root: true, events: ["create", "delete", "rename"], delayMs: VIEW_DEBOUNCE_MS,
+      timer: { set: (cb, ms) => this.timers.set(cb, ms), clear: (id) => { this.timers.clear(id as number); } },
+    }, () => { this.recompute(); });
     this.registerEvent(this.app.workspace.on("file-menu", (menu, file) => {
       if (!(file instanceof TFolder) || file.isRoot()) return;
       addPinMenuItems(menu, pinOf(this.settings, file.path), (state) => { void this.setPin(file.path, state); });
@@ -85,7 +90,7 @@ export default class ShadowTreePlugin extends Plugin {
 
   onunload(): void {
     this.unloaded = true;
-    this.viewDebounce.cancel();
+    this.viewWatch?.stop();
     this.syncDebounce.cancel();
     this.sheet?.remove();
     this.sheet = null;

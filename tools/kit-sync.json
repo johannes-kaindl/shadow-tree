@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.57.0"
+      "ref": "0.115.0"
     },
     "code-kit": {
-      "ref": "0.24.0"
+      "ref": "0.96.0"
     }
   },
   "targets": [
@@ -15,6 +15,12 @@
       "modules": [
         "folder-hide",
         "vault-path"
+      ],
+      "rewrite": [
+        [
+          "../vendor/code-kit/pure/",
+          "./"
+        ]
       ]
     },
     {
@@ -22,9 +28,15 @@
       "source": "code-kit",
       "from": "src/ts/pure",
       "modules": [
-        "settings",
         "i18n",
-        "ignore"
+        "ignore",
+        "debounce",
+        "is-record",
+        "settings_schema",
+        "folder-scope",
+        "fold-case",
+        "num",
+        "rel-path"
       ]
     },
     {
@@ -34,7 +46,20 @@
       "modules": [
         "folder-suggest",
         "help-setting",
-        "settings_walker"
+        "settings_walker",
+        "watch-folder",
+        "plugin-language",
+        "setting-body-host"
+      ],
+      "rewrite": [
+        [
+          "../pure/",
+          "../kit/"
+        ],
+        [
+          "../vendor/code-kit/pure/",
+          "../kit/"
+        ]
       ]
     },
     {

@@ -1,10 +1,12 @@
 # Changelog
 
-All notable changes to this project are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html) (without a `v` prefix).
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (without a `v` prefix).
 
 ## [Unreleased]
+
+### Changed
+
+- Kit pins move to obsidian-kit 0.115.0 and code-kit 0.96.0. Vault changes now reach the folder view through the shared `watchFolder` (from layout ready on, debounced as before), the Sync write waits through code-kit `debounced`, settings load through code-kit `validateSettings`, the language through `initPluginLanguage`; nothing visible changes. The local lint scanner moves to eslint-plugin-obsidianmd 0.6.0 (0.4.2 crashed on `no-unsupported-api`).
 
 ## [0.1.3] — 2026-10-27
 

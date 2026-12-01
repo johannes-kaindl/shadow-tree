@@ -1,4 +1,5 @@
 import type { App } from "obsidian";
+import { isRecord } from "../vendor/kit/is-record";
 
 /** Fassade auf die Ausschlussliste des Sync-Core-Plugins (Spec § 7).
  *
@@ -15,9 +16,6 @@ export type SyncFacade =
 
 interface SyncInstanceShape { filter: { ignoreFolders: string[] }; setIgnoreFolders(paths: string[]): void; vaultId?: unknown; }
 
-function isRecord(x: unknown): x is Record<string, unknown> {
-  return typeof x === "object" && x !== null;
-}
 
 function asInstance(x: unknown): SyncInstanceShape | null {
   if (!isRecord(x) || typeof x.setIgnoreFolders !== "function") return null;

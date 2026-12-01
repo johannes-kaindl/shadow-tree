@@ -18,6 +18,8 @@ function setup(sync?: unknown) {
     internalPlugins: sync === undefined ? undefined : { plugins: { sync } },
   };
   const plugin = new ShadowTreePlugin(app as never, { id: "shadow-tree", name: "Shadow Tree", version: "0.0.0" } as never);
+  // Die Plugin-Attrappe des Kits (obsidian-kit 0.115.0) kennt `register` nicht, `watchFolder` ruft es (Component hat es); Lücke dem Kit gemeldet.
+  (plugin as unknown as { register: (cb: () => unknown) => void }).register = () => {};
   const updates: string[][] = [];
   let removed = 0;
   const asList = (p: string | readonly string[]): string[] => (typeof p === "string" ? [p] : [...p]);
@@ -127,6 +129,11 @@ describe("ShadowTreePlugin", () => {
     await plugin.onload();
     plugin.settings.syncExclude = true;
     await plugin.saveSettings();
+    pending.splice(0).forEach((cb) => cb());
+    expect(plugin.syncStatus().kind).toBe("error");
+    // Der nächste Lauf (hier: nächstes Neuberechnen) schreibt dieselbe Liste noch einmal, obwohl der Plan „unverändert“ sagt.
+    // Vorher kam der zweite Lauf aus einem veralteten Rückruf der Test-Zeitgeber (wirkungsloses `clear`); code-kit `debounced` verwirft ihn wie echtes clearTimeout.
+    plugin.recompute();
     pending.splice(0).forEach((cb) => cb());
     expect(plugin.syncStatus()).toEqual({ kind: "ok", managed: 1, total: 1 });
     expect(calls).toEqual([["repo-notes/node_modules"], ["repo-notes/node_modules"]]);
