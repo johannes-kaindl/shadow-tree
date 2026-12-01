@@ -4,10 +4,7 @@
 
 **Blendet leere und irrelevante Ordner im Datei-Explorer aus, ohne sie zu löschen: Ignore-Muster, Pins je Ordner, optional Ausschluss aus Obsidian Sync.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
-[![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS)
-[![Release](https://img.shields.io/github/v/release/johannes-kaindl/shadow-tree?label=release)](https://github.com/johannes-kaindl/shadow-tree/releases)
-![Platform](https://img.shields.io/badge/platform-Obsidian%201.11.4%2B%20%C2%B7%20Desktop%20%26%20Mobil-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/shadow-tree?label=release)](https://github.com/johannes-kaindl/shadow-tree/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.11.4%2B%20%C2%B7%20Desktop%20%26%20Mobil-7c3aed)
 
 Wer ein Verzeichnis voller Code-Repositories als Vault öffnet, sieht im Datei-Explorer `node_modules`, Build-Ausgaben und Ordner, in denen nie eine Notiz lag. Shadow Tree filtert diese Ansicht. Ein Ordner verschwindet aus dem Datei-Explorer, wenn unter ihm nichts als Inhalt zählt (standardmäßig Markdown-, Canvas- und Base-Dateien) oder wenn ein Ausschlussmuster in `.gitignore`-Art auf ihn passt. Notizen in einem Ordner, den ein Muster ausblendet, zählen für seine Elternordner nicht; ein Repository, dessen einziges Markdown in `node_modules` liegt, verschwindet damit ganz. Nichts wird gelöscht, verschoben oder umbenannt: Die Ordner sind noch da, sie werden nur nicht gezeichnet. Ein Klick auf das Symbol in der Seitenleiste zeigt wieder alles.
 
