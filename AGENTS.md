@@ -4,7 +4,7 @@ Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem
 
 **Profil:** `ts-node` · `obsidian-plugin`.
 
-**Stand 2026-10-03: 0.1.0 released (2026-10-01), Store-Scan „Passed“, Sync-Ausschluss am echten Konto abgenommen.** Alle 14 Tasks des Plans umgesetzt: purer Kern (Muster-Matcher, Evaluator, Settings, Sync-Plan, Entpreller, ViewModel), Obsidian-Hülle (Snapshot, Hide-Sheet, Sync-Fassade, Kontextmenü, Settings-Tab), GUI-Smoke 10/11 (G2 Sync-Schreibpfad „nichts gemessen“, kein Sync-Konto im Staging-Vault). Spec und Plan liegen im Coding-Cockpit (`25_Coding/shadow-tree/_SDD/`, CORE-META-14). Für neue Vorhaben gilt: erst Kit-first-Sondierung (`../AGENTS.md` + `../REGISTRY.md`), dann `superpowers:brainstorming` → Spec → Plan → TDD.
+**Stand 2026-12-02: 0.1.3 released; auf `main` zusätzlich der Umzug des gesamten Fachcodes ins Kit (Welle 40, Pilot, obsidian-kit 0.116.0, Floor 1.15.1), noch nicht released.** GUI-Smoke unter Obsidian 1.15.1: 10/11, G2 Sync-Schreibpfad nicht anwendbar (kein Sync-Konto im Staging-Vault); Sync-Ausschluss am echten Konto am 2026-10-03 abgenommen. Spec und Plan liegen im Coding-Cockpit (`25_Coding/shadow-tree/_SDD/`, CORE-META-14). Für neue Vorhaben gilt: erst Kit-first-Sondierung (`../AGENTS.md` + `../REGISTRY.md`), dann `superpowers:brainstorming` → Spec → Plan → TDD.
 
 ## Project character
 
@@ -78,6 +78,7 @@ scripts/shots.ts                README-Bilder (Skill readme-shots), Vertrag docs
 
 ## Memory
 
+- 2026-12-02: Umzug-Pilot Welle 40 (Einzelsession Sonnet): Fachcode ins Kit (`src/apps/shadow-tree/`), eigener Plugin-Code 805 → 12 Zeilen, rund 23 Mio. Einheiten.
 - 2026-09-30: Design-Session (Fable) mit Johannes: Brainstorming → Spec → Plan im Cockpit; Entscheidungen B/B/C/Ansatz 1 (Spec § 2). Autonome Umsetzung Tasks 1–14, Gate 63/63, GUI-Smoke 10/11 mit Gegenprobe rot an A, D, E, F, G. Kit-Vertragsfrage an den Dach-Master gemeldet, entschieden und als Kit 0.46.0 getaggt; vendort, `hide-sheet.ts` gelöscht. Whole-Branch-Review (Sonnet): sechs Important-Befunde eingearbeitet (Evaluator zählt Inhalt ausgeblendeter Kinder nicht mehr; Sync nur pattern/pinned; Live-Sync-Status; blur-Commit; Unload-Guard; Doku-Korrekturen), Gate 65/65.
 
 ## Abweichungen von der Leitkonvention
