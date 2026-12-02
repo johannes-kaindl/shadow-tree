@@ -79,7 +79,7 @@ scripts/shots.ts                README-Bilder (Skill readme-shots), Vertrag docs
 ## Memory
 
 - 2026-12-02: Umzug-Pilot Welle 40 (Einzelsession Sonnet): Fachcode ins Kit (`src/apps/shadow-tree/`), eigener Plugin-Code 805 → 12 Zeilen, rund 23 Mio. Einheiten.
-- 2026-09-30: Design-Session (Fable) mit Johannes: Brainstorming → Spec → Plan im Cockpit; Entscheidungen B/B/C/Ansatz 1 (Spec § 2). Autonome Umsetzung Tasks 1–14, Gate 63/63, GUI-Smoke 10/11 mit Gegenprobe rot an A, D, E, F, G. Kit-Vertragsfrage an den Dach-Master gemeldet, entschieden und als Kit 0.46.0 getaggt; vendort, `hide-sheet.ts` gelöscht. Whole-Branch-Review (Sonnet): sechs Important-Befunde eingearbeitet (Evaluator zählt Inhalt ausgeblendeter Kinder nicht mehr; Sync nur pattern/pinned; Live-Sync-Status; blur-Commit; Unload-Guard; Doku-Korrekturen), Gate 65/65.
+- 2026-09-30: Design-Session (Fable) mit Johannes (B/B/C/Ansatz 1, Spec § 2), Umsetzung Tasks 1–14, Whole-Branch-Review mit sechs Important-Befunden eingearbeitet; Verlauf im Git-Log und in `_SDD/`.
 
 ## Abweichungen von der Leitkonvention
 
