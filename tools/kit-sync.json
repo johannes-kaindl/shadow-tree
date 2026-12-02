@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.115.0"
+      "ref": "0.116.0"
     },
     "code-kit": {
-      "ref": "0.96.0"
+      "ref": "0.97.0"
     }
   },
   "targets": [
@@ -36,7 +36,8 @@
         "folder-scope",
         "fold-case",
         "num",
-        "rel-path"
+        "rel-path",
+        "error-message"
       ]
     },
     {
@@ -81,7 +82,70 @@
       "source": "obsidian-kit",
       "from": "src/testing",
       "modules": [
-        "obsidian-mock"
+        "obsidian-mock",
+        "kit-css"
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/shadow-tree",
+      "source": "obsidian-kit",
+      "from": "src/apps/shadow-tree",
+      "modules": [
+        "index",
+        "strings",
+        "styles"
+      ],
+      "rewrite": [
+        [
+          "../../obsidian/",
+          "../../kit-obsidian/"
+        ],
+        [
+          "../../vendor/code-kit/pure/",
+          "../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/shadow-tree/core",
+      "vendorJson": "src/vendor/kit-app/shadow-tree",
+      "source": "obsidian-kit",
+      "from": "src/apps/shadow-tree/core",
+      "modules": [
+        "tree",
+        "evaluate",
+        "settings",
+        "sync-plan",
+        "hidden-view"
+      ],
+      "rewrite": [
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/shadow-tree/obsidian",
+      "vendorJson": "src/vendor/kit-app/shadow-tree",
+      "source": "obsidian-kit",
+      "from": "src/apps/shadow-tree/obsidian",
+      "modules": [
+        "controller",
+        "folder-menu",
+        "settings-tab",
+        "sync-exclude",
+        "tree-snapshot"
+      ],
+      "rewrite": [
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ]
       ]
     }
   ]

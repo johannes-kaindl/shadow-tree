@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.115.0, src/obsidian/watch-folder.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.116.0, src/obsidian/watch-folder.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Watches a vault folder and calls back once per burst of changes: a file created, modified, deleted or moved inside it. The same few
  *  lines stood in eight plugins, each with its own answer to which events count, whether a move out counts, how a folder is compared
  *  and whether a burst is debounced (Divergenz-Lauf 2026-11-25, Weg A; best exemplar vault-crews `src/main.ts:766`).
@@ -11,6 +11,8 @@
  *    event (a setting can change), `recursive` (default `true`), the folder itself counts (a delete or a rename of the folder changes
  *    what is in it), an empty folder holds nothing unless `root: true` (then it is the whole vault; `"/"` too). `rename` counts when the
  *    new path **or** the old path lies in the folder: a move out changes the list as much as a move in.
+ *  - `folder` may be a list: a path counts when it lies in any of them, the folders are read per event (epub-exporter: the selected folder and its work
+ *    copy, none when nothing is selected). `ignoreCase` (default off) makes the comparison case-blind (koda-agent's skills folder).
  *  - `extensions` (lower case, without dot) limits the paths that count; a folder has no extension, so with `extensions` only files
  *    count (slide-deck: only `.css`).
  *  - Debounce: the callback runs `delayMs` (default 300) after the last counted event, once, with every change of the burst in order.
@@ -22,6 +24,9 @@
  *    `onLayoutReady`.
  *  - Unregistering: every event through `owner.registerEvent`, the pending timer through `owner.register`; an owner unloaded before
  *    layout ready registers nothing. `stop()` ends the watch early, `flush()` runs a pending callback now.
+ *
+ *  Boundaries on purpose (Welle 40, kw40b Teil D): a host that also reacts to something that is not a folder keeps that one registration itself (epub-exporter: the
+ *  note the sidebar shows, whatever its folder; koda-agent: its own routing of a change to Arbeiten or Skills, done on the changes the callback receives, both paths of a rename in `oldPath`).
  *
  *  Carriers (read, not converted): vault-crews `src/main.ts:766-792`, local-image-generator `src/main.ts:360-377` (own `inFolder`, root
  *  `/`), slide-deck `src/main.ts:83-88` (only `.css`, only files, no `modify`), protocol-droid `src/main.ts:306-312` (`changed` instead of
@@ -48,8 +53,12 @@ export interface WatchTimer {
 }
 
 export interface WatchFolderOptions {
-  /** The folder, or a function that reads it per event (a setting). */
-  folder: string | (() => string);
+  /** The folder, a list of folders (a path counts when it lies in ANY of them: epub-exporter watches the selected folder and its work copy), or a
+   *  function that reads either per event (a setting, a selection). An empty list holds nothing. */
+  folder: string | readonly string[] | (() => string | readonly string[]);
+  /** Default `false`: names compare as typed, as the vault does. `true`: upper and lower case are the same (koda-agent compares its skills folder so;
+   *  code-kit `isInFolder`). A watch is allowed to be the wider one: a host that routes the changes itself can watch with `true` and decide exactly. */
+  ignoreCase?: boolean;
   /** Default `true`: all depths. `false`: direct children only. */
   recursive?: boolean;
   /** Default `false`: an empty folder holds nothing. `true`: an empty folder (and `/`) is the whole vault. */
@@ -93,9 +102,13 @@ export function watchFolder(app: App, owner: Component, options: WatchFolderOpti
   let pending: FolderChange[] = [];
   let stopped = false;
 
-  const folderNow = (): string => (typeof options.folder === "function" ? options.folder() : options.folder);
+  const foldersNow = (): readonly string[] => {
+    const f = typeof options.folder === "function" ? options.folder() : options.folder;
+    return typeof f === "string" ? [f] : f;
+  };
   const inside = (path: string): boolean => {
-    if (!isInFolder(path, folderNow(), { recursive: options.recursive ?? true, self: true, root: options.root ?? false })) return false;
+    const scope = { recursive: options.recursive ?? true, self: true, root: options.root ?? false, ignoreCase: options.ignoreCase ?? false };
+    if (!foldersNow().some((folder) => isInFolder(path, folder, scope))) return false;
     return options.extensions === undefined || options.extensions.includes(extensionOf(path));
   };
 

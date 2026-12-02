@@ -1,6 +1,7 @@
-import { arrayThen, validateSettings } from "../vendor/kit/settings_schema";
-import { isRecord } from "../vendor/kit/is-record";
-import { normalizeFolderPath } from "../vendor/kit/ignore";
+// vendored from obsidian-kit@0.116.0, src/apps/shadow-tree/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { arrayThen, validateSettings } from "../../../kit/settings_schema";
+import { isRecord } from "../../../kit/is-record";
+import { normalizeFolderPath } from "../../../kit/ignore";
 
 export type PinState = "show" | "hide";
 

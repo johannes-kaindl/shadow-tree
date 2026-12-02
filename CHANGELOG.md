@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- Shadow Tree now needs Obsidian 1.15.1 or newer. The settings page is drawn by Obsidian itself from the setting definitions.
+- Internal rebuild: all of the plugin's code now lives in the shared library `obsidian-kit` (0.116.0, `src/apps/shadow-tree/`) and is vendored into the plugin; the plugin itself only starts it. The behaviour is meant to stay as before.
+
 - Kit pins move to obsidian-kit 0.115.0 and code-kit 0.96.0. Vault changes now reach the folder view through the shared `watchFolder` (from layout ready on, debounced as before), the Sync write waits through code-kit `debounced`, settings load through code-kit `validateSettings`, the language through `initPluginLanguage`; nothing visible changes. The local lint scanner moves to eslint-plugin-obsidianmd 0.6.0 (0.4.2 crashed on `no-unsupported-api`).
 
 ## [0.1.3] — 2026-10-27

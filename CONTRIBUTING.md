@@ -28,7 +28,7 @@ For changes that touch the file explorer, run the GUI smoke as well (`docs/SMOKE
 
 ## Architecture constraint
 
-`src/core/**` must stay free of any `obsidian` import (`npm run check:pure` enforces it). All user-facing strings live in `src/i18n/strings.ts`, English canonical plus German.
+The plugin's own code is only `main.ts` and the stylesheet: everything else lives in `obsidian-kit` under `src/apps/shadow-tree/` and is vendored into `src/vendor/kit-app/shadow-tree/` (never edit vendored files; change the kit, tag it, re-vendor with `sh tools/sync-kit.sh`). There `core/**` must stay free of any `obsidian` import, and all user-facing strings live in `strings.ts`, English canonical plus German.
 
 ## License of contributions
 

@@ -1,43 +1,32 @@
+// vendored from obsidian-kit@0.116.0, src/apps/shadow-tree/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
-import type ShadowTreePlugin from "../main";
-import { t } from "../vendor/kit/i18n";
-import { renderSettingDefinitions, settingBodyHost, refreshSettingsTab } from "../vendor/kit-obsidian/settings_walker";
-import { githubHelpUrls, helpSettingDefinition, type HelpSettingOptions } from "../vendor/kit-obsidian/help-setting";
-import { FolderSuggest } from "../vendor/kit-obsidian/folder-suggest";
+import { getLang, t } from "../../../kit/i18n";
+import { normalizeFolderPath } from "../../../kit/ignore";
+import { settingBodyHost, refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
+import { helpSettingDefinitionFor } from "../../../kit-obsidian/help-setting";
+import { FolderSuggest } from "../../../kit-obsidian/folder-suggest";
 import { hiddenView } from "../core/hidden-view";
-import { tn } from "../i18n/strings";
-import { normalizeFolderPath } from "../vendor/kit/ignore";
 import { withPin, type PinState } from "../core/settings";
-
-/** Doku-Index und Issues auf GitHub (Repo-Name); `open` nur für Tests. */
-export function helpOptions(open?: (url: string) => void): HelpSettingOptions {
-  return {
-    ...githubHelpUrls("shadow-tree"),
-    texts: { name: t("help.name"), desc: t("help.desc"), openDocs: t("help.openDocs"), reportIssue: t("help.reportIssue") },
-    ...(open ? { open } : {}),
-  };
-}
+import { tn } from "../strings";
+import type { ShadowTreeController } from "./controller";
 
 type ItemDef = { name?: string; desc?: string; visible?: () => boolean; control?: { type: string; key: string; rows?: number }; render?: (setting: Setting) => void };
 type GroupDef = { type: "group"; heading: string; items: ItemDef[] };
 
 export class ShadowTreeSettingTab extends PluginSettingTab {
-  private cleanupPrevious: () => void = () => {};
-
-  constructor(app: App, readonly plugin: ShadowTreePlugin) {
-    super(app, plugin);
+  constructor(app: App, readonly ctl: ShadowTreeController) {
+    super(app, ctl.plugin);
   }
 
-  /** Deklarativ (Obsidian ≥ 1.13 rendert das selbst); darunter zeichnet `display()` dieselbe Struktur
-   *  mit dem Kit-Walker nach. Hilfe-Zeile (UI-STANDARD §8) ist immer das ERSTE Element. */
+  /** Deklarativ: Obsidian zeichnet die Seite selbst (Floor 1.15.1), ein `display()` gibt es nicht. Hilfe-Zeile (UI-STANDARD §8) ist immer das ERSTE Element. */
   getSettingDefinitions(): SettingDefinitionItem[] {
-    const defs: (GroupDef | ReturnType<typeof helpSettingDefinition>)[] = [
-      helpSettingDefinition(helpOptions()),
+    const defs: (GroupDef | ReturnType<typeof helpSettingDefinitionFor>)[] = [
+      helpSettingDefinitionFor({ repo: "shadow-tree", lang: getLang() }),
       { type: "group", heading: t("group.rules"), items: [
         { name: t("set.hideEmpty"), desc: t("set.hideEmptyDesc"), control: { type: "toggle", key: "hideEmpty" } },
         { name: t("set.extensions"), desc: t("set.extensionsDesc"), render: (s) => { this.renderTextField(s, "relevantExtensions", "set.extensions", "set.extensionsDesc", false); } },
         { name: t("set.patterns"), desc: t("set.patternsDesc"), render: (s) => { this.renderTextField(s, "ignorePatterns", "set.patterns", "set.patternsDesc", true); } },
-        { name: t("set.patterns"), visible: () => this.plugin.invalidPatterns.length > 0, render: (s) => { this.renderInvalid(s); } },
+        { name: t("set.patterns"), visible: () => this.ctl.invalidPatterns.length > 0, render: (s) => { this.renderInvalid(s); } },
       ] },
       { type: "group", heading: t("group.pins"), items: [
         { name: t("group.pins"), desc: t("set.pinsDesc"), render: (s) => { this.renderPins(s); } },
@@ -53,13 +42,13 @@ export class ShadowTreeSettingTab extends PluginSettingTab {
     return defs as unknown as SettingDefinitionItem[];
   }
 
-  /** Host-Vertrag der deklarativen Controls (nativ ab 1.13 und im Kit-Walker). */
+  /** Host-Vertrag der deklarativen Controls. */
   getControlValue(key: string): unknown {
-    return (this.plugin.settings as unknown as Record<string, unknown>)[key];
+    return (this.ctl.settings as unknown as Record<string, unknown>)[key];
   }
 
   async setControlValue(key: string, value: unknown): Promise<void> {
-    const s = this.plugin.settings;
+    const s = this.ctl.settings;
     switch (key) {
       case "hideEmpty": s.hideEmpty = Boolean(value); break;
       case "relevantExtensions": s.relevantExtensions = typeof value === "string" ? value : ""; break;
@@ -67,52 +56,40 @@ export class ShadowTreeSettingTab extends PluginSettingTab {
       case "syncExclude": s.syncExclude = Boolean(value); break;
       default: return;
     }
-    await this.plugin.saveSettings();
+    await this.ctl.saveSettings();
     this.refreshUi();
   }
 
-  display(): void {
-    this.renderImperative();
-  }
-
-  /* `display()` ist seit 1.13 als veraltet markiert; der volle Rebuild lebt deshalb hier, `display()` bleibt der
-   * schlichte Fallback-Einstieg (Muster aus llm-endpoint-manager). */
-  private renderImperative(): void {
-    this.cleanupPrevious();
-    this.containerEl.empty();
-    this.cleanupPrevious = renderSettingDefinitions(this.containerEl, this.getSettingDefinitions(), this, this.app);
-  }
-
   private refreshUi(): void {
-    refreshSettingsTab(this, () => { this.renderImperative(); });
+    refreshSettingsTab(this);
   }
 
   private async setPin(path: string, state: PinState | null): Promise<void> {
-    this.plugin.settings = withPin(this.plugin.settings, path, state);
-    await this.plugin.saveSettings();
+    this.ctl.settings = withPin(this.ctl.settings, path, state);
+    await this.ctl.saveSettings();
     this.refreshUi();
   }
 
   /** Text- und Textarea-Felder speichern bei `blur`, nicht je Tastendruck (UI-STANDARD §8, Spec § 6): ein Speichern
    *  löst Snapshot, Evaluator und Tab-Neuaufbau aus — je Zeichen würde das Feld unter dem Cursor zerstört
    *  (Review 2026-09-30, Befund 2). Name und Beschreibung setzt der Hatch selbst, weil ungemessen ist, ob der native
-   *  1.13-Host sie vor `render` setzt (Kit-Kommentar help-setting). */
+   *  Host sie vor `render` setzt (Kit-Kommentar help-setting). */
   private renderTextField(setting: Setting, key: "relevantExtensions" | "ignorePatterns", nameKey: string, descKey: string, multiline: boolean): void {
     setting.setName(t(nameKey)).setDesc(t(descKey));
     const commit = (value: string): void => {
-      if (value === this.plugin.settings[key]) return;
+      if (value === this.ctl.settings[key]) return;
       void this.setControlValue(key, value);
     };
     if (multiline) {
       setting.addTextArea((ta) => {
-        ta.setValue(this.plugin.settings[key]);
+        ta.setValue(this.ctl.settings[key]);
         ta.inputEl.rows = 6;
         ta.inputEl.setAttribute("aria-label", t(nameKey));
         ta.inputEl.addEventListener("blur", () => { commit(ta.getValue()); });
       });
     } else {
       setting.addText((tx) => {
-        tx.setValue(this.plugin.settings[key]);
+        tx.setValue(this.ctl.settings[key]);
         tx.inputEl.setAttribute("aria-label", t(nameKey));
         tx.inputEl.addEventListener("blur", () => { commit(tx.getValue()); });
       });
@@ -121,14 +98,14 @@ export class ShadowTreeSettingTab extends PluginSettingTab {
 
   private renderInvalid(setting: Setting): void {
     const host = settingBodyHost(setting);
-    const bad = this.plugin.invalidPatterns;
+    const bad = this.ctl.invalidPatterns;
     host.createDiv({ cls: "sht-status sht-warning", text: tn("set.patternsInvalid", bad.length, bad.join(", ")) });
   }
 
   private renderPins(setting: Setting): void {
     const host = settingBodyHost(setting);
     host.createDiv({ cls: "sht-desc", text: t("set.pinsDesc") });
-    const entries = Object.entries(this.plugin.settings.pins).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    const entries = Object.entries(this.ctl.settings.pins).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     if (entries.length === 0) host.createDiv({ cls: "sht-empty", text: t("pin.empty") });
     for (const [path, state] of entries) {
       const row = new Setting(host).setName(path);
@@ -161,9 +138,9 @@ export class ShadowTreeSettingTab extends PluginSettingTab {
 
   private renderHidden(setting: Setting): void {
     const host = settingBodyHost(setting);
-    const view = hiddenView(this.plugin.hidden);
-    if (!this.plugin.sheetSupported) host.createDiv({ cls: "sht-status sht-warning", text: t("hidden.unsupported") });
-    if (this.plugin.revealed) host.createDiv({ cls: "sht-status", text: t("hidden.revealed") });
+    const view = hiddenView(this.ctl.hidden);
+    if (!this.ctl.sheetSupported) host.createDiv({ cls: "sht-status sht-warning", text: t("hidden.unsupported") });
+    if (this.ctl.revealed) host.createDiv({ cls: "sht-status", text: t("hidden.revealed") });
     host.createDiv({ cls: "sht-status", text: view.total === 0 ? t("hidden.none") : tn("hidden.count", view.total) });
     const list = host.createDiv({ cls: "sht-hidden-list" });
     for (const row of view.rows) {
@@ -177,10 +154,10 @@ export class ShadowTreeSettingTab extends PluginSettingTab {
 
   /** §8 Zustands-Knopf: ein nativer Toggle erfüllt die Regel; gesperrt sagt der Tooltip, warum. */
   private renderSyncToggle(setting: Setting): void {
-    const status = this.plugin.syncStatus();
+    const status = this.ctl.syncStatus();
     setting.setName(t("set.syncExclude")).setDesc(t("set.syncExcludeDesc"));
     setting.addToggle((tg) => {
-      tg.setValue(this.plugin.settings.syncExclude);
+      tg.setValue(this.ctl.settings.syncExclude);
       tg.toggleEl.setAttribute("aria-label", t("set.syncExclude"));
       if (status.kind === "unavailable") {
         tg.setDisabled(true);
@@ -192,7 +169,7 @@ export class ShadowTreeSettingTab extends PluginSettingTab {
 
   private renderSyncStatus(setting: Setting): void {
     const host = settingBodyHost(setting);
-    const status = this.plugin.syncStatus();
+    const status = this.ctl.syncStatus();
     const text = status.kind === "pending" ? t("sync.pending")
       : status.kind === "unavailable" ? t(`sync.unavailable.${status.reason}`)
       : status.kind === "error" ? t("sync.error", status.message)

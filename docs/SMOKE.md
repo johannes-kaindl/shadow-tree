@@ -18,7 +18,7 @@ Runs with `npm run smoke:gui -- --port 9350` against a second Obsidian instance 
 | G | settings tab: help row first, "Currently hidden" names 3 folders, the Sync status line shows one of its states | settings window attached via CDP |
 | G2 | Sync write path (`setIgnoreFolders`) | **not measured** in the fixture vault (no Sync account); accepted by the maintainer on 2026-10-03 in a vault with an active Sync account (exclusion list correct in both directions) |
 
-The counter-probe disables the empty-folder rule in `src/core/evaluate.ts` (`if (false && rules.hideEmpty …)`), redeploys and restarts the second instance. Expected red: A, D, E (count 2 instead of 3), F, G; expected green: 0, B, B2, C, H.
+The counter-probe disables the empty-folder rule in the vendored `src/vendor/kit-app/shadow-tree/core/evaluate.ts` (`if (false && rules.hideEmpty …)`, restore by re-vendoring), redeploys and restarts the second instance. Expected red: A, D, E (count 2 instead of 3), F, G; expected green: 0, B, B2, C, H.
 
 ## Runs
 

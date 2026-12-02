@@ -1,6 +1,7 @@
+// vendored from obsidian-kit@0.116.0, src/apps/shadow-tree/obsidian/folder-menu.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { Menu } from "obsidian";
 import type { PinState } from "../core/settings";
-import { t } from "../vendor/kit/i18n";
+import { t } from "../../../kit/i18n";
 
 /** Kontextmenü-Einträge für Pins (Spec § 6). Ohne Pin: „immer anzeigen“ und „immer verstecken“;
  *  mit Pin: nur „Pin entfernen“, das den Ist-Zustand nennt. Die Menü-Titel tragen den Plugin-Namen,

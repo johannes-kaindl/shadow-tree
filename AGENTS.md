@@ -14,26 +14,30 @@ Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem
 
 ## Architecture principles
 
-**PROF-OBS-03/04 — reiner Kern ohne `obsidian`-Import.** `src/core/` ist obsidian-frei und in Node ohne DOM testbar; nur `main.ts` und `src/obsidian/` importieren `obsidian`. `npm run check:pure` nagelt das fest.
+**Kein eigener Fachcode im Plugin (Zielbild Johannes 2026-12-02, Welle 40).** Alles Fachliche liegt im Kit unter `obsidian-kit` `src/apps/shadow-tree/` (Pilot-Umzug) und wird vendort nach `src/vendor/kit-app/shadow-tree/`; im Plugin bleiben Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountShadowTree`), `styles.css` (Kopie von `SHADOW_TREE_CSS`), Doku, Build, Release, GUI-Smoke samt Fixture und ein Verdrahtungstest. PROF-OBS-03/04 (reiner Kern ohne `obsidian`) gilt dort in `src/apps/shadow-tree/core/` und wird vom Kit-Lint bewacht. Eine Fachänderung ist damit: im Kit ändern und testen, Kit-Tag, hier neu vendoren (`sh tools/sync-kit.sh`), `styles.css` nachziehen, Gate.
 
 **Ein Stylesheet statt DOM-Manipulation.** Der Evaluator liefert die obersten ausgeblendeten Ordner; daraus entsteht ein Constructable Stylesheet am Hauptfenster (`app.workspace.rootSplit.doc`) mit einer `data-path`-Regel je Ordner. Kein `MutationObserver`, kein `<style>`-Element (Store-Lint), kein `:has()` (Mobile).
 
-**Vendoring statt Dependency.** Geteilte Bausteine aus `obsidian-kit` und `code-kit` liegen als Snapshot unter `src/vendor/kit/` (pure) und `src/vendor/kit-obsidian/`, je mit Herkunfts-Header in Zeile 1 und `VENDOR.json`. Nie von Hand editieren — Re-Vendoring über `sh tools/sync-kit.sh` (Konfiguration `tools/kit-sync.json`).
+**Vendoring statt Dependency.** Geteilte Bausteine aus `obsidian-kit` und `code-kit` liegen als Snapshot unter `src/vendor/kit/` (pure), `src/vendor/kit-obsidian/` und `src/vendor/kit-app/shadow-tree/` (die App selbst), je mit Herkunfts-Header in Zeile 1 und `VENDOR.json`. Nie von Hand editieren — Re-Vendoring über `sh tools/sync-kit.sh` (Konfiguration `tools/kit-sync.json`).
 
 ```
-src/core/tree.ts          FolderNode — purer Eingabebaum
-src/vendor/kit/ignore.ts  parsePatterns / matchIgnore / normalizeFolderPath (.gitignore-Art, nur Ordner; code-kit, vendort)
-src/core/evaluate.ts      evaluate(tree, rules) → HiddenFolder[] (oberste Ordner mit Grund; Show-Pin schützt Vorfahren)
-src/core/settings.ts      ShadowTreeSettings, loadSettings (Feldreparatur), withPin/pinOf, parseExtensions
-src/core/sync-plan.ts     planSyncExclusions(current, managed, desired) — fremde Einträge bleiben
-src/core/debounce.ts      createDebouncer mit injizierten Timern
-src/core/hidden-view.ts   hiddenView / ribbonState (State → ViewModel, UI-STANDARD §6)
-src/obsidian/tree-snapshot.ts   TFolder → FolderNode
-src/obsidian/sync-exclude.ts    syncFacade — interne Sync-API mit Existenz-Guards
-src/obsidian/folder-menu.ts     addPinMenuItems (file-menu)
-src/obsidian/settings-tab.ts    deklarativer Tab (getSettingDefinitions) + Kit-Walker-Fallback, Hilfe-Zeile zuerst
-src/i18n/strings.ts             alle Texte EN/DE (UI-STANDARD §10), `tn` für Zählformen (.one/.many)
-src/main.ts                     onload: Settings, Scheduler, Sheet, Ribbon, Command, Menü, Tab
+Kit (`obsidian-kit` `src/apps/shadow-tree/`, hier vendort unter `src/vendor/kit-app/shadow-tree/`):
+core/tree.ts            FolderNode — purer Eingabebaum
+core/evaluate.ts        evaluate(tree, rules) → HiddenFolder[] (oberste Ordner mit Grund; Show-Pin schützt Vorfahren), evaluateSyncTargets
+core/settings.ts        ShadowTreeSettings, loadSettings (Feldreparatur), withPin/pinOf, parseExtensions
+core/sync-plan.ts       planSyncExclusions(current, managed, desired) — fremde Einträge bleiben
+core/hidden-view.ts     hiddenView / ribbonState (State → ViewModel, UI-STANDARD §6)
+obsidian/controller.ts  ShadowTreeController: Zustand, Neuberechnung, Sheet, Ribbon, Befehl, Sync-Schreibpfad (`applySync`)
+obsidian/tree-snapshot.ts   TFolder → FolderNode
+obsidian/sync-exclude.ts    syncFacade — interne Sync-API mit Existenz-Guards
+obsidian/folder-menu.ts     addPinMenuItems (file-menu)
+obsidian/settings-tab.ts    deklarativer Tab (getSettingDefinitions) + Kit-Walker-Fallback, Hilfe-Zeile zuerst (Kit `helpSettingDefinitionFor`)
+strings.ts              alle Texte EN/DE (`SHADOW_TREE_STRINGS_EN/DE`, UI-STANDARD §10), `tn` für Zählformen (.one/.many)
+styles.ts               SHADOW_TREE_CSS (Quelle der `styles.css`)
+index.ts                mountShadowTree(plugin)
+Vendort aus code-kit (`src/vendor/kit/ignore.ts`): parsePatterns / matchIgnore / normalizeFolderPath (.gitignore-Art, nur Ordner).
+Plugin:
+src/main.ts             onload: ruft mountShadowTree, hält den Controller (`plugin.controller`)
 fixtures/vault/                 Fixture für GUI-Smoke und README-Bilder (drei Beispiel-Repos)
 scripts/gui-smoke.ts            CDP-Treiber (Zweitinstanz Port 9350), docs/SMOKE.md
 scripts/shots.ts                README-Bilder (Skill readme-shots), Vertrag docs/images/README.md
@@ -41,16 +45,17 @@ scripts/shots.ts                README-Bilder (Skill readme-shots), Vertrag docs
 
 ## Commands
 
-- `npm run gate` — lint + typecheck + typecheck:test + typecheck:scripts + test + check:pure + build; Pflicht vor jedem Commit.
+- `npm run gate` — lint + typecheck + typecheck:test + typecheck:scripts + test + build; Pflicht vor jedem Commit.
 - `npm run deploy` — Build + Kopie nach `$OBSIDIAN_PLUGIN_DIR`.
 - `npm run smoke:gui -- --setup` baut den Staging-Vault (`$STAGING_VAULTS_DIR/shadow-tree`), `npm run smoke:gui -- --port 9350` fährt den Smoke gegen die Zweitinstanz (Rezept im Dateikopf).
 - `npm run shots -- --setup` / `npm run shots -- --port 9350 [--only <bild>]` — README-Bilder; `npm run shots:check` prüft Vertrag ↔ Dateien ↔ README.
-- `sh tools/sync-kit.sh [--check]` — Kit-Vendoring aus `../obsidian-kit` und `../../libs/code-kit` (Pins in `tools/kit-sync.json`).
+- `sh tools/sync-kit.sh [--check]` — Kit-Vendoring aus `../obsidian-kit` und `../../libs/code-kit` (Pins in `tools/kit-sync.json`, auch für `src/vendor/kit-app/`).
 
 ## Conventions
 
-- `src/core` ist obsidian-frei (`npm run check:pure`).
-- Texte ausschließlich in `src/i18n/strings.ts`, EN kanonisch, DE vollständig; `tests/strings.test.ts` prüft die Schlüsselmengen.
+- Fachcode gehört ins Kit (`src/apps/shadow-tree/`), nicht hierher; eine Änderung dort braucht Kit-Tag und Neu-Vendoring.
+- Texte ausschließlich in `src/apps/shadow-tree/strings.ts` im Kit, EN kanonisch, DE vollständig; `tests/apps/shadow-tree/strings.test.ts` im Kit prüft die Schlüsselmengen.
+- `styles.css` ist eine Kopie von `SHADOW_TREE_CSS`; `tests/main.test.ts` (Wächter `missingKitCss`) wird rot, wenn sie davon abweicht.
 - CSS-Präfix `sht-`, nur Theme-Variablen, kein `!important`, kein `:has()` (UI-STANDARD §3).
 - Zustands-Knopf (Ribbon) nach UI-STANDARD §8: Icon `eye-off` ↔ `eye`, Tooltip nennt den Ist-Zustand, `aria-pressed`.
 - Vendorte Dateien nie von Hand editieren; `eslint.overrides.mjs` klammert `src/vendor/**` aus.

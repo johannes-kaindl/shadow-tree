@@ -115,7 +115,7 @@ async function main(): Promise<void> {
     try {
       await cdp.evaluate(`
         const p = app.plugins.plugins[${q(PLUGIN_ID)}];
-        if (p) { if (${pinnedForTest}) await p.setPin("repo-empty", null); if (p.revealed) p.toggleReveal(); }
+        if (p) { if (${pinnedForTest}) await p.controller.setPin("repo-empty", null); if (p.controller.revealed) p.controller.toggleReveal(); }
         if (${createdNote}) { const f = app.vault.getAbstractFileByPath("repo-empty/smoke-note.md"); if (f) await app.fileManager.trashFile(f); }
         return true;
       `);
@@ -146,7 +146,7 @@ async function main(): Promise<void> {
     if (!geladen) throw new Error("Ohne geladenes Plugin ist jeder weitere Punkt gegenstandslos.");
 
     // Auslieferungszustand sicherstellen (ein abgebrochener Vorlauf könnte Pins hinterlassen haben).
-    const restPins = await cdp.evaluate<number>(`const p = app.plugins.plugins[${q(PLUGIN_ID)}]; const n = Object.keys(p.settings.pins).length; if (n) { p.settings.pins = {}; await p.saveSettings(); } if (p.revealed) p.toggleReveal(); return n;`);
+    const restPins = await cdp.evaluate<number>(`const p = app.plugins.plugins[${q(PLUGIN_ID)}]; const n = Object.keys(p.controller.settings.pins).length; if (n) { p.controller.settings.pins = {}; await p.controller.saveSettings(); } if (p.controller.revealed) p.controller.toggleReveal(); return n;`);
     if (restPins > 0) warnungen.push(`${restPins} Pin(s) aus einem Vorlauf weggeräumt`);
     await new Promise((r) => setTimeout(r, 600));
 
@@ -175,9 +175,9 @@ async function main(): Promise<void> {
     // --- D ---------------------------------------------------------------------
     console.log("\nD · Pin");
     pinnedForTest = true; // vor der Mutation (Abbruch dazwischen räumt; setPin(null) auf nicht gepinnt ist folgenlos)
-    await cdp.evaluate(`await app.plugins.plugins[${q(PLUGIN_ID)}].setPin("repo-empty", "show"); return true;`);
+    await cdp.evaluate(`await app.plugins.plugins[${q(PLUGIN_ID)}].controller.setPin("repo-empty", "show"); return true;`);
     const dPin = await waitDisplay(cdp, "repo-empty", (d) => d !== "none");
-    await cdp.evaluate(`await app.plugins.plugins[${q(PLUGIN_ID)}].setPin("repo-empty", null); return true;`);
+    await cdp.evaluate(`await app.plugins.plugins[${q(PLUGIN_ID)}].controller.setPin("repo-empty", null); return true;`);
     pinnedForTest = false;
     const dUnpin = await waitDisplay(cdp, "repo-empty", (d) => d === "none");
     record("D Pin „immer anzeigen“ zeigt repo-empty, Pin weg blendet wieder aus", dPin !== null && dPin !== "none" && dUnpin === "none", `gepinnt=${q(dPin)}, entpinnt=${q(dUnpin)}`);

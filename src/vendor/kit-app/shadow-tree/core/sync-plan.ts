@@ -1,3 +1,4 @@
+// vendored from obsidian-kit@0.116.0, src/apps/shadow-tree/core/sync-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Plant die Sync-Ausschlussliste (Spec § 7): Einträge, die nicht von Shadow Tree stammen, bleiben immer;
  *  die eigenen werden durch `desired` ersetzt. `managed` im Ergebnis sind nur die Pfade, die WIR neu beitragen —
  *  ein Pfad, den der Nutzer schon selbst ausgeschlossen hatte, wird nie unser Eigentum. Ein Pfad unter einem anderen

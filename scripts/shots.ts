@@ -98,10 +98,10 @@ async function main(): Promise<void> {
     const sprache = await ws.evaluate<{ lang: string }>(`return { lang: window.moment ? window.moment.locale() : "?" };`);
     if (!sprache.lang.startsWith("en")) throw new Error(`Oberfläche ist „${sprache.lang}“, nicht Englisch — obsidian.json UND localStorage["language"] auf "en", dann Neustart.`);
 
-    const plugin = await ws.evaluate<{ ok: boolean; pins: number; revealed: boolean }>(`const p = app.plugins.plugins[${q(PLUGIN_ID)}]; return p ? { ok: true, pins: Object.keys(p.settings.pins).length, revealed: p.revealed } : { ok: false, pins: 0, revealed: false };`);
+    const plugin = await ws.evaluate<{ ok: boolean; pins: number; revealed: boolean }>(`const p = app.plugins.plugins[${q(PLUGIN_ID)}]; return p ? { ok: true, pins: Object.keys(p.controller.settings.pins).length, revealed: p.controller.revealed } : { ok: false, pins: 0, revealed: false };`);
     if (!plugin.ok) throw new Error("Plugin nicht geladen (Restricted Mode? app.plugins.setEnable(true))");
     if (plugin.pins > 0) throw new Error("Vault trägt Pins — kein Auslieferungszustand; `npm run shots -- --setup` und Neustart.");
-    if (plugin.revealed) await ws.evaluate(`app.plugins.plugins[${q(PLUGIN_ID)}].toggleReveal(); return true;`);
+    if (plugin.revealed) await ws.evaluate(`app.plugins.plugins[${q(PLUGIN_ID)}].controller.toggleReveal(); return true;`);
 
     await setWindowSize(ws, WINDOW.width, WINDOW.height);
     await openExisting(ws, "repo-notes/docs/guide.md", "preview");
@@ -112,12 +112,12 @@ async function main(): Promise<void> {
     if (want("hero")) await aufnehmen(ws, "hero.png", await explorerBox(ws), outDir);
 
     if (want("revealed")) {
-      await ws.evaluate(`app.plugins.plugins[${q(PLUGIN_ID)}].toggleReveal(); return true;`);
+      await ws.evaluate(`app.plugins.plugins[${q(PLUGIN_ID)}].controller.toggleReveal(); return true;`);
       revealed = true;
       await requireUntil(ws, `(() => { const el = document.querySelector('.nav-folder-title[data-path="repo-empty"]'); return el && getComputedStyle(el).display !== "none"; })()`, "repo-empty bleibt im Explorer ausgeblendet", 5000, 200);
       await expandAll(ws);
       await aufnehmen(ws, "revealed.png", await explorerBox(ws), outDir);
-      await ws.evaluate(`app.plugins.plugins[${q(PLUGIN_ID)}].toggleReveal(); return true;`);
+      await ws.evaluate(`app.plugins.plugins[${q(PLUGIN_ID)}].controller.toggleReveal(); return true;`);
       revealed = false;
       await new Promise((r) => setTimeout(r, 500));
     }
@@ -168,7 +168,7 @@ async function main(): Promise<void> {
       await aufnehmen(settingsWin, "settings.png", { x: 0, y: 0, width: r.w, height: Math.min(r.h, r.bottom + 16) }, outDir);
     }
   } finally {
-    if (revealed) await ws.evaluate(`const p = app.plugins.plugins[${q(PLUGIN_ID)}]; if (p && p.revealed) p.toggleReveal(); return true;`).catch(() => undefined);
+    if (revealed) await ws.evaluate(`const p = app.plugins.plugins[${q(PLUGIN_ID)}]; if (p && p.controller.revealed) p.controller.toggleReveal(); return true;`).catch(() => undefined);
     if (settingsWin) settingsWin.close();
     await schliesseEinstellungen(ws).catch(() => undefined);
     ws.close();

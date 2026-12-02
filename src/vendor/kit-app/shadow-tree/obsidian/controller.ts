@@ -1,0 +1,198 @@
+// vendored from obsidian-kit@0.116.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { Notice, TFolder, setIcon, type Plugin } from "obsidian";
+import { t } from "../../../kit/i18n";
+import { debounced, type Debounced } from "../../../kit/debounce";
+import { errorMessage } from "../../../kit/error-message";
+import { watchFolder, type FolderWatch } from "../../../kit-obsidian/watch-folder";
+import { installFolderHide, type FolderHideHandle } from "../../../kit-obsidian/folder-hide";
+import { tn } from "../strings";
+import { evaluate, evaluateSyncTargets, rulesFromSettings, type HiddenFolder } from "../core/evaluate";
+import { ribbonState } from "../core/hidden-view";
+import { loadSettings, pinOf, withPin, type PinState, type ShadowTreeSettings } from "../core/settings";
+import { planSyncExclusions } from "../core/sync-plan";
+import { addPinMenuItems } from "./folder-menu";
+import { syncFacade, type SyncUnavailable } from "./sync-exclude";
+import { snapshotVault } from "./tree-snapshot";
+import { ShadowTreeSettingTab } from "./settings-tab";
+
+export type SyncStatus =
+  | { kind: "pending" }
+  | { kind: "unavailable"; reason: SyncUnavailable }
+  | { kind: "ok"; managed: number; total: number }
+  | { kind: "partial"; arrived: number; wanted: number }
+  | { kind: "error"; message: string };
+
+/** Ansicht: Vault-Events werden auf 250 ms entprellt; der Sync-Schreibpfad wartet weitere 3 s Ruhe,
+ *  damit ein Ordner, der während einer Umbenennung kurz leer ist, keinen Sync-Schreibvorgang erzeugt (Spec § 7). */
+export const VIEW_DEBOUNCE_MS = 250;
+export const SYNC_DEBOUNCE_MS = 3000;
+
+/** Zeitgeber, injizierbar für Tests (`window.setTimeout` im Plugin). */
+export interface Timers { set: (cb: () => void, ms: number) => number; clear: (id: number) => void; }
+
+/** Der Zustand und die Abläufe von Shadow Tree; `mountShadowTree` legt sie an, die Plugin-Klasse im Repo ruft nur das. */
+export class ShadowTreeController {
+  settings: ShadowTreeSettings = loadSettings(null);
+  /** Oberste ausgeblendete Ordner der letzten Berechnung. */
+  hidden: HiddenFolder[] = [];
+  /** Muster- und Pin-Treffer für Obsidian Sync, auch unter „leer“ ausgeblendeten Vorfahren; leer, solange der Opt-in aus ist. */
+  syncTargets: HiddenFolder[] = [];
+  invalidPatterns: string[] = [];
+  /** Sitzungszustand „alles einblenden“; nicht persistiert (Spec § 6). */
+  revealed = false;
+  sheetSupported = true;
+  /** Injizierbar für Tests. */
+  installSheet: typeof installFolderHide = installFolderHide;
+  timers: Timers = { set: (cb, ms) => window.setTimeout(cb, ms), clear: (id) => window.clearTimeout(id) };
+
+  private sheet: FolderHideHandle | null = null;
+  private ribbon: HTMLElement | null = null;
+  private viewWatch: FolderWatch | null = null;
+  private syncDebounce!: Debounced<[], void>;
+  private lastSync: SyncStatus = { kind: "pending" };
+  /** Nach einem Wurf von `setIgnoreFolders` ist unklar, ob Sync die Liste gespeichert hat: der nächste Lauf schreibt
+   *  dieselbe Liste noch einmal, auch wenn der Plan „unverändert“ sagt. */
+  private retryWrite = false;
+  private noticed = false;
+  private unloaded = false;
+
+  constructor(readonly plugin: Plugin) {}
+
+  /** Lädt die Einstellungen und registriert Ribbon, Befehl, Ordnermenü, Vault-Beobachtung und Einstellungen; die Sprache setzt der Aufrufer vorher (`mountShadowTree`). */
+  async load(): Promise<void> {
+    this.settings = loadSettings(await this.plugin.loadData());
+    this.syncDebounce = debounced(() => { this.applySync(); }, SYNC_DEBOUNCE_MS, {
+      setTimeout: (cb: () => void, ms: number) => this.timers.set(cb, ms),
+      clearTimeout: (id: number) => { this.timers.clear(id); },
+    });
+
+    this.ribbon = this.plugin.addRibbonIcon("eye-off", tn("ribbon.hiding", 0), () => { this.toggleReveal(); });
+    this.ribbon.setAttribute("aria-pressed", "true");
+    this.plugin.addCommand({ id: "toggle-hidden-folders", name: t("cmd.toggle"), callback: () => { this.toggleReveal(); } });
+
+    // Ganzer Vault (Wurzel), nur Struktur-Ereignisse; obsidian-kit `watchFolder` meldet sich ab Layout-Bereitschaft und entprellt über code-kit `debounced`.
+    this.viewWatch = watchFolder(this.plugin.app, this.plugin, {
+      folder: "", root: true, events: ["create", "delete", "rename"], delayMs: VIEW_DEBOUNCE_MS,
+      timer: { set: (cb, ms) => this.timers.set(cb, ms), clear: (id) => { this.timers.clear(id as number); } },
+    }, () => { this.recompute(); });
+    this.plugin.registerEvent(this.plugin.app.workspace.on("file-menu", (menu, file) => {
+      if (!(file instanceof TFolder) || file.isRoot()) return;
+      addPinMenuItems(menu, pinOf(this.settings, file.path), (state) => { void this.setPin(file.path, state); });
+    }));
+    this.plugin.addSettingTab(new ShadowTreeSettingTab(this.plugin.app, this));
+
+    // Das Hauptfenster, in dem der Datei-Explorer lebt — nicht activeDocument (Pop-out-Falle, Kit-Modulkopf).
+    this.plugin.app.workspace.onLayoutReady(() => {
+      if (this.unloaded) return;
+      const doc = this.plugin.app.workspace.rootSplit.doc;
+      this.sheet = this.installSheet(doc, [], true, (e) => { this.onSheetError(e); });
+      this.sheetSupported = this.sheet.supported;
+      this.recompute();
+    });
+  }
+
+  unload(): void {
+    this.unloaded = true;
+    this.viewWatch?.stop();
+    this.syncDebounce.cancel();
+    this.sheet?.remove();
+    this.sheet = null;
+  }
+
+  /** Speichern rechnet immer neu: Regeln, Pins und Schalter wirken sofort. */
+  async saveSettings(): Promise<void> {
+    await this.plugin.saveData(this.settings);
+    this.recompute();
+  }
+
+  async setPin(path: string, state: PinState | null): Promise<void> {
+    this.settings = withPin(this.settings, path, state);
+    await this.saveSettings();
+  }
+
+  recompute(): void {
+    const { rules, invalidPatterns } = rulesFromSettings(this.settings);
+    this.invalidPatterns = invalidPatterns;
+    const snapshot = snapshotVault(this.plugin.app.vault.getRoot());
+    this.hidden = evaluate(snapshot, rules);
+    this.syncTargets = this.settings.syncExclude ? evaluateSyncTargets(snapshot, rules) : [];
+    this.applyView();
+    this.syncDebounce.schedule();
+  }
+
+  toggleReveal(): void {
+    this.revealed = !this.revealed;
+    this.applyView();
+  }
+
+  /** Verfügbarkeit live (billig), Ergebnis des letzten Schreibversuchs aus dem Cache — sonst zeigte der Tab bis zu
+   *  3 s den alten Zustand und sperrte den Schalter, obwohl Sync inzwischen an ist (Review 2026-09-30, Befund 6). */
+  syncStatus(): SyncStatus {
+    const facade = syncFacade(this.plugin.app);
+    if (!facade.available) return { kind: "unavailable", reason: facade.reason };
+    return this.lastSync.kind === "unavailable" ? { kind: "pending" } : this.lastSync;
+  }
+
+  private applyView(): void {
+    // Kit 0.46.0: eine Liste statt eines Ordners; `hide=true` mit leerer Liste ergibt ein leeres Blatt.
+    this.sheet?.update(this.revealed ? [] : this.hidden.map((h) => h.path), true);
+    if (this.ribbon) {
+      const st = ribbonState(this.hidden.length, this.revealed);
+      setIcon(this.ribbon, st.icon);
+      this.ribbon.setAttribute("aria-label", st.labelKey === "ribbon.hiding" ? tn("ribbon.hiding", st.count) : t(st.labelKey));
+      this.ribbon.setAttribute("aria-pressed", String(!this.revealed));
+    }
+  }
+
+  /** Sync-Ausschluss (Opt-in, Spec § 7). Schreibt nur bei echter Änderung; eigene Einträge stehen in
+   *  `syncManaged`, fremde werden nie entfernt. `saveData` direkt, nicht `saveSettings` — sonst Schleife. */
+  private applySync(): void {
+    const facade = syncFacade(this.plugin.app);
+    if (!facade.available) { this.lastSync = { kind: "unavailable", reason: facade.reason }; return; }
+    // Nur Muster- und Pin-Treffer wandern in die Sync-Liste. Ein bloß „leerer“ Ordner kann Anhänge tragen, die der
+    // Nutzer auf anderen Geräten will, und ein auf Gerät B leerer Ordner bekäme dort nie die Notizen von Gerät A
+    // (Selbstsperre) — Review 2026-09-30, Befund 3. Die Treffer kommen aus `evaluateSyncTargets`, nicht aus `hidden`:
+    // dort verschluckt ein „leerer“ Elternordner alle Muster-Kinder darunter (`__pycache__` in `scripts/` ohne Notizen).
+    const desired = this.syncTargets.map((h) => h.path);
+    const plan = planSyncExclusions(facade.getIgnoreFolders(), this.settings.syncManaged, desired);
+    let managed = plan.managed;
+    let failure: string | null = null;
+    if (plan.changed || this.retryWrite) {
+      try {
+        facade.setIgnoreFolders(plan.next);
+        this.retryWrite = false;
+      } catch (e) {
+        failure = errorMessage(e);
+        this.retryWrite = true;
+      }
+      // Zurücklesen: gültig ist, was in Syncs Liste steht, nicht was wir schreiben wollten (CORE-DATA-01). Auch nach einem
+      // Wurf, denn Sync ändert seine Liste im Speicher, bevor `changeFilter` fertig ist und `forceSaveData` läuft
+      // (Messung 2026-10-23, Welle 26: `RangeError` aus `unshift.apply`, Liste im Speicher neu, Ablage alt).
+      const arrived = new Set(facade.getIgnoreFolders());
+      managed = plan.managed.filter((p) => arrived.has(p));
+    }
+    if (managed.join("\n") !== this.settings.syncManaged.join("\n")) {
+      this.settings.syncManaged = managed;
+      this.plugin.saveData(this.settings).catch((e: unknown) => { console.error("shadow-tree: saving syncManaged failed", e); });
+    }
+    if (failure !== null) {
+      this.lastSync = { kind: "error", message: failure };
+      new Notice(t("sync.error", failure), 8000);
+    } else if (managed.length < plan.managed.length) {
+      const was = this.lastSync;
+      this.lastSync = { kind: "partial", arrived: managed.length, wanted: plan.managed.length };
+      if (was.kind !== "partial" || was.arrived !== managed.length || was.wanted !== plan.managed.length) {
+        new Notice(t("sync.partial", String(managed.length), String(plan.managed.length)), 8000);
+      }
+    } else {
+      this.lastSync = { kind: "ok", managed: managed.length, total: facade.getIgnoreFolders().length };
+    }
+  }
+
+  private onSheetError(e: unknown): void {
+    console.error("shadow-tree: stylesheet failed — folders stay visible (cosmetic)", e);
+    if (this.noticed) return;
+    this.noticed = true;
+    new Notice(t("notice.sheetFailed"), 8000);
+  }
+}

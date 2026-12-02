@@ -1,4 +1,4 @@
-// vendored from code-kit@0.96.0, src/ts/pure/debounce.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.97.0, src/ts/pure/debounce.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: new in code-kit (Welle 38, divergence run 2026-11-25, task "Entprellter Zeitgeber"). Thirteen plugins wrote the same
 // `clearTimeout(field); field = setTimeout(…)` pair by hand; the best copy is ghostline `src/core/settings-input.ts:14` (`createDebouncer` over an
 // injected clock, `flush` runs only what is pending), its twin shadow-tree `src/core/debounce.ts:5` (`flush` always ran; no caller relied on it).

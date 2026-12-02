@@ -1,5 +1,6 @@
+// vendored from obsidian-kit@0.116.0, src/apps/shadow-tree/obsidian/sync-exclude.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
-import { isRecord } from "../vendor/kit/is-record";
+import { isRecord } from "../../../kit/is-record";
 
 /** Fassade auf die Ausschlussliste des Sync-Core-Plugins (Spec § 7).
  *
