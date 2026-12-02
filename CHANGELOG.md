@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-02
+
 ### Changed
 
 - Shadow Tree now needs Obsidian 1.15.1 or newer. The settings page is drawn by Obsidian itself from the setting definitions.
