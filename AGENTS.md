@@ -4,7 +4,7 @@ Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem
 
 **Profil:** `ts-node` · `obsidian-plugin`.
 
-**Stand 2026-12-02: 0.1.3 released; auf `main` zusätzlich der Umzug des gesamten Fachcodes ins Kit (Welle 40, Pilot, obsidian-kit 0.116.0, Floor 1.15.1), noch nicht released.** GUI-Smoke unter Obsidian 1.15.1: 10/11, G2 Sync-Schreibpfad nicht anwendbar (kein Sync-Konto im Staging-Vault); Sync-Ausschluss am echten Konto am 2026-10-03 abgenommen. Spec und Plan liegen im Coding-Cockpit (`25_Coding/shadow-tree/_SDD/`, CORE-META-14). Für neue Vorhaben gilt: erst Kit-first-Sondierung (`../AGENTS.md` + `../REGISTRY.md`), dann `superpowers:brainstorming` → Spec → Plan → TDD.
+**Stand 2026-12-04: 0.2.0 released (Fachcode im Kit, Floor 1.15.1); auf `feat/cli` die Befehle am Obsidian-CLI (README § „Command line“, Beweis 52/52), nicht gemergt, nicht released.** GUI-Smoke (Stand 0.2.0): 10/11, G2 Sync-Schreibpfad ohne Sync-Konto nicht anwendbar; Sync-Ausschluss am echten Konto am 2026-10-03 abgenommen. Spec und Plan liegen im Coding-Cockpit (`25_Coding/shadow-tree/_SDD/`, CORE-META-14). Für neue Vorhaben gilt: erst Kit-first-Sondierung (`../AGENTS.md` + `../REGISTRY.md`), dann `superpowers:brainstorming` → Spec → Plan → TDD.
 
 ## Project character
 
@@ -27,6 +27,8 @@ core/evaluate.ts        evaluate(tree, rules) → HiddenFolder[] (oberste Ordner
 core/settings.ts        ShadowTreeSettings, loadSettings (Feldreparatur), withPin/pinOf, parseExtensions
 core/sync-plan.ts       planSyncExclusions(current, managed, desired) — fremde Einträge bleiben
 core/hidden-view.ts     hiddenView / ribbonState (State → ViewModel, UI-STANDARD §6)
+core/plan.ts            planPin (Probelauf)
+obsidian/cli.ts         Obsidian-CLI
 obsidian/controller.ts  ShadowTreeController: Zustand, Neuberechnung, Sheet, Ribbon, Befehl, Sync-Schreibpfad (`applySync`)
 obsidian/tree-snapshot.ts   TFolder → FolderNode
 obsidian/sync-exclude.ts    syncFacade — interne Sync-API mit Existenz-Guards
@@ -55,7 +57,7 @@ scripts/shots.ts                README-Bilder (Skill readme-shots), Vertrag docs
 
 - Fachcode gehört ins Kit (`src/apps/shadow-tree/`), nicht hierher; eine Änderung dort braucht Kit-Tag und Neu-Vendoring.
 - Texte ausschließlich in `src/apps/shadow-tree/strings.ts` im Kit, EN kanonisch, DE vollständig; `tests/apps/shadow-tree/strings.test.ts` im Kit prüft die Schlüsselmengen.
-- `styles.css` ist eine Kopie von `SHADOW_TREE_CSS`; `tests/main.test.ts` (Wächter `missingKitCss`) wird rot, wenn sie davon abweicht.
+- `styles.css` ist eine Kopie von `SHADOW_TREE_CSS` plus `SETTING_BODY_HOST_CSS`; `tests/main.test.ts` (Wächter `missingKitCss`) wird rot, wenn sie davon abweicht.
 - CSS-Präfix `sht-`, nur Theme-Variablen, kein `!important`, kein `:has()` (UI-STANDARD §3).
 - Zustands-Knopf (Ribbon) nach UI-STANDARD §8: Icon `eye-off` ↔ `eye`, Tooltip nennt den Ist-Zustand, `aria-pressed`.
 - Vendorte Dateien nie von Hand editieren; `eslint.overrides.mjs` klammert `src/vendor/**` aus.

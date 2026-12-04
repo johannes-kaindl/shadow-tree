@@ -65,6 +65,44 @@ cd shadow-tree && npm install && npm run build
 | Angepinnte Ordner | Übersteuerung je Ordner: **Immer anzeigen** oder **Immer verstecken**. Aus dem Kontextmenü oder hier. | keine |
 | Ausgeblendete Ordner auch aus Obsidian Sync ausschließen | Trägt die durch Muster oder „Immer verstecken“-Pin ausgeblendeten Ordner in die ausgeschlossenen Ordner von Sync ein (je Gerät) und nimmt sie später wieder heraus; nur leere Ordner bleiben unangetastet. Gesperrt, wenn Sync aus ist oder kein Remote-Vault verbunden ist. Vor dem Deaktivieren des Plugins ausschalten. | aus |
 
+## Kommandozeile
+
+Das Plugin ergänzt Befehle an Obsidians Kommandozeile (CLI). Sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein und gibt es seit Obsidian 1.12.2 (dieses Plugin braucht ohnehin 1.15.1). Aufruf als `obsidian <befehl>`; der Befehl arbeitet gegen die laufende Desktop-App und antwortet auf Englisch. In einem Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **an erster Stelle** vor dem Befehl, sonst lautet die Antwort `Error: Command … not found`. Der Exit-Code von `obsidian` ist auch bei einem Fehler 0: mit `format=json` zählt `ok`, in der Textform die Zeile `Error: …`.
+
+| Befehl | Parameter | Wirkung |
+|---|---|---|
+| `shadow-tree:status` | | Nennt die Befehle und den Zustand: ausgeblendete Ordner je Grund, Pins, Schalter, Stand des Sync-Ausschlusses |
+| `shadow-tree:hidden` | `limit=` (Standard 50) | Liest: die ausgeblendeten Ordner mit Grund (`empty`, `pattern`, `pinned`) |
+| `shadow-tree:reveal` | `state=show` oder `state=hide`; ohne Angabe wird umgeschaltet; `dry-run` | Der Sitzungsschalter des Ribbon-Symbols: alle Ordner zeigen oder die gelisteten wieder ausblenden |
+| `shadow-tree:pin` | `folder=` und `state=show` oder `state=hide`; `dry-run` | Pinnt einen Ordner; die Antwort sagt, ob er danach ausgeblendet ist |
+| `shadow-tree:unpin` | `folder=`; `dry-run` | Entfernt den Pin eines Ordners |
+
+`folder=` ist der Pfad eines Ordners ab der Vault-Wurzel (nicht die Wurzel selbst). Der Pin sitzt auf diesem Ordner und setzt keine Pins auf Unterordner. `dry-run` schreibt nichts und sagt, was der Aufruf täte.
+
+```text
+$ obsidian shadow-tree:hidden
+3 folders on the hide list of Shadow Tree (folders below a listed one are not listed).
+drafts/dist (pattern dist)
+garden/node_modules (pattern node_modules)
+shed (empty)
+
+$ obsidian shadow-tree:reveal format=json
+{"contract":1,"ok":true,"command":"shadow-tree:reveal","effect":"changed","paths":[],"state_only":true,"data":{"revealed":true,"was_revealed":false,"hidden_folders":3,"stylesheet_supported":true}}
+
+$ obsidian shadow-tree:pin folder=shed state=show dry-run
+(dry run, nothing written) Would pin shed to show. shed would not be on the hide list.
+
+$ obsidian shadow-tree:pin folder=garden state=hide format=json
+{"ok":true,"effect":"changed","paths":[],"state_only":true,"data":{"folder":"garden","pin":"hide","previous_pin":"none","folder_hidden":true,"hidden_by":"garden","reason":"pinned","hidden_folders":3,"sync_follows":false}, …}
+
+$ obsidian shadow-tree:unpin folder=nowhere
+Error: no folder at "nowhere" (not-found) folder= takes the path of a folder from the vault root.
+```
+
+- **Was geschrieben wird.** Keine Notiz und kein Anhang wird angelegt, geändert oder gelöscht, `paths` ist deshalb immer leer. `reveal` schreibt nichts auf die Platte und gilt, bis das Plugin neu geladen wird. `pin` und `unpin` speichern die Einstellungen des Plugins (`data.json`) und berechnen die Ansicht neu.
+- **Obsidian Sync.** Ist **Ausgeblendete Ordner auch aus Obsidian Sync ausschließen** an und Sync erreichbar, folgt auf eine Pin-Änderung einige Sekunden später ein Abgleich der ausgeschlossenen Ordner von Sync auf diesem Gerät; die Antwort sagt dann `"sync_follows":true`. Für den Schalter selbst und diesen Abgleich gibt es keinen Befehl.
+- **Pins auf Ordner, die es nicht mehr gibt,** lassen sich nur in den Einstellungen entfernen.
+
 ## So funktioniert es
 
 Das Plugin fasst das DOM des Datei-Explorers nie an. Es liest den Ordnerbaum des Vaults über die Obsidian-API, berechnet die obersten ausgeblendeten Ordner und installiert ein Stylesheet (ein Constructable Stylesheet am Hauptfenster) mit einer Regel je Ordner, verankert am `data-path`-Attribut des Ordners. Der Baum wird eine Viertelsekunde nach der letzten Anlage, Löschung oder Umbenennung neu berechnet. Weil das Plugin nur ausblendet, tauchen im schlimmsten Fall eines Obsidian-Updates, das die Explorer-Struktur ändert, die Ordner wieder auf; verloren geht nichts. Den Code-Aufbau beschreibt [`AGENTS.md`](https://github.com/johannes-kaindl/shadow-tree/blob/main/AGENTS.md).

@@ -65,6 +65,44 @@ cd shadow-tree && npm install && npm run build
 | Pinned folders | Per-folder overrides: **Always show** or **Always hide**. Added from the folder context menu or here. | none |
 | Also exclude hidden folders from Obsidian Sync | Writes the folders hidden by a pattern or an "always hide" pin into Sync's excluded folders (per device) and removes them again later; folders hidden only because they are empty are left alone. Disabled when Sync is off or not connected to a remote vault. Turn it off before disabling the plugin. | off |
 
+## Command line
+
+The plugin adds commands to Obsidian's command line interface. It has to be switched on in Obsidian's general settings and exists since Obsidian 1.12.2 (this plugin needs 1.15.1 anyway). Call a command as `obsidian <command>`; it works against the running desktop app and answers in English. In a vault that is not the default one, put `vault=<name>` **in front of** the command, otherwise the answer is `Error: Command … not found`. The exit code of `obsidian` is 0 even when a command fails: read `ok` with `format=json`, or the `Error: …` line in the text form.
+
+| Command | Parameters | What it does |
+|---|---|---|
+| `shadow-tree:status` | | Lists the commands and the state: counts of hidden folders per reason, pins, switches, state of the Sync exclusion |
+| `shadow-tree:hidden` | `limit=` (default 50) | Reads: the hidden folders with the reason (`empty`, `pattern`, `pinned`) |
+| `shadow-tree:reveal` | `state=show` or `state=hide`; without it the switch is flipped; `dry-run` | The session switch of the ribbon icon: show every folder, or hide the listed ones again |
+| `shadow-tree:pin` | `folder=` and `state=show` or `state=hide`; `dry-run` | Pins one folder; says whether it ends up hidden |
+| `shadow-tree:unpin` | `folder=`; `dry-run` | Removes the pin of one folder |
+
+`folder=` is the path of one folder from the vault root (not the root itself). The pin sits on that folder; it sets no pins on subfolders. `dry-run` writes nothing and says what the call would do.
+
+```text
+$ obsidian shadow-tree:hidden
+3 folders on the hide list of Shadow Tree (folders below a listed one are not listed).
+drafts/dist (pattern dist)
+garden/node_modules (pattern node_modules)
+shed (empty)
+
+$ obsidian shadow-tree:reveal format=json
+{"contract":1,"ok":true,"command":"shadow-tree:reveal","effect":"changed","paths":[],"state_only":true,"data":{"revealed":true,"was_revealed":false,"hidden_folders":3,"stylesheet_supported":true}}
+
+$ obsidian shadow-tree:pin folder=shed state=show dry-run
+(dry run, nothing written) Would pin shed to show. shed would not be on the hide list.
+
+$ obsidian shadow-tree:pin folder=garden state=hide format=json
+{"ok":true,"effect":"changed","paths":[],"state_only":true,"data":{"folder":"garden","pin":"hide","previous_pin":"none","folder_hidden":true,"hidden_by":"garden","reason":"pinned","hidden_folders":3,"sync_follows":false}, …}
+
+$ obsidian shadow-tree:unpin folder=nowhere
+Error: no folder at "nowhere" (not-found) folder= takes the path of a folder from the vault root.
+```
+
+- **What gets written.** No note or attachment is created, changed or deleted, so `paths` is always empty. `reveal` writes nothing to disk and lasts until the plugin is reloaded. `pin` and `unpin` save the plugin's settings (`data.json`) and recompute the view.
+- **Obsidian Sync.** While **Also exclude hidden folders from Obsidian Sync** is on and Sync is available, a change of a pin is followed a few seconds later by an update of Sync's excluded folders on this device; the answer then says `"sync_follows":true`. The switch itself and that update have no command.
+- **Pins of folders that no longer exist** can only be removed in the settings.
+
 ## How it works
 
 The plugin never touches the DOM of the file explorer. It reads the vault's folder tree through the Obsidian API, computes the topmost hidden folders, and installs one stylesheet (a Constructable Stylesheet on the main window) with one rule per hidden folder, keyed on the folder's `data-path` attribute. The tree is recomputed a quarter second after the last create, delete or rename. Because the plugin only hides, the worst case of an Obsidian update that changes the explorer's markup is that folders reappear; nothing is lost. The code layout is described in [`AGENTS.md`](https://github.com/johannes-kaindl/shadow-tree/blob/main/AGENTS.md).
