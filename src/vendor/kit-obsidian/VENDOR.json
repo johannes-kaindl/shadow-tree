@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
   "version": "0.121.0",
-  "sha": "c97b128",
+  "sha": "27b53a2",
   "vendored": "folder-suggest.ts, help-setting.ts, settings_walker.ts, watch-folder.ts, plugin-language.ts, setting-body-host.ts, cli-actions.ts, folder-hide.ts",
   "license": "AGPL-3.0-or-later"
 }

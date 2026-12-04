@@ -92,10 +92,10 @@ function pinOutcome(host: ShadowTreeController, folder: string, state: PinState 
   const what = state === null
     ? (changed ? `${dryRun ? "Would remove" : "Removed"} the ${previous} pin of ${folder}.` : `${folder} has no pin.`)
     : (changed ? `${dryRun ? "Would pin" : "Pinned"} ${folder} to ${state}${previous === null ? "" : ` (was ${previous})`}.` : `${folder} already has a ${state} pin.`);
-  const verb = dryRun && changed ? "would be" : "is";
+  const planned = dryRun && changed;
   const outcome = entry === null
-    ? `${folder} ${verb} not on the hide list.${state === "hide" ? " A show pin on a folder below it keeps it visible." : ""}`
-    : `${folder} ${verb} hidden${entry.path === folder ? "" : ` with ${entry.path}`} (${why(entry)}).`;
+    ? `${folder} ${planned ? "would not be" : "is not"} on the hide list.${state === "hide" ? " A show pin on a folder below it keeps it visible." : ""}`
+    : `${folder} ${planned ? "would be" : "is"} hidden${entry.path === folder ? "" : ` with ${entry.path}`} (${why(entry)}).`;
   return {
     summary: `${what} ${outcome}`,
     effect: changed ? "changed" : "unchanged",

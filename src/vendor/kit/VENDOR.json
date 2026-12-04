@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
   "version": "0.121.0",
-  "sha": "c97b128",
+  "sha": "27b53a2",
   "vendored": "folder-hide.ts, vault-path.ts",
   "code_kit_version": "0.103.0",
   "code_kit_sha": "d268922",
