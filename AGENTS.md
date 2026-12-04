@@ -4,7 +4,7 @@ Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem
 
 **Profil:** `ts-node` · `obsidian-plugin`.
 
-**Stand 2026-12-04: 0.2.0 released (Fachcode im Kit, Floor 1.15.1); auf `feat/cli` die Befehle am Obsidian-CLI (README § „Command line“, Beweis 52/52), nicht gemergt, nicht released.** GUI-Smoke (Stand 0.2.0): 10/11, G2 Sync-Schreibpfad ohne Sync-Konto nicht anwendbar; Sync-Ausschluss am echten Konto am 2026-10-03 abgenommen. Spec und Plan liegen im Coding-Cockpit (`25_Coding/shadow-tree/_SDD/`, CORE-META-14). Für neue Vorhaben gilt: erst Kit-first-Sondierung (`../AGENTS.md` + `../REGISTRY.md`), dann `superpowers:brainstorming` → Spec → Plan → TDD.
+**Stand 2026-12-04: 0.2.0 released (Fachcode im Kit, Floor 1.15.1); auf `main` (Kit-Pin obsidian-kit 0.122.0) die Befehle am Obsidian-CLI (README § „Command line“, Beweis 52/52), noch nicht released (Release beim Dach).** GUI-Smoke (Stand 0.2.0): 10/11, G2 Sync-Schreibpfad ohne Sync-Konto nicht anwendbar; Sync-Ausschluss am echten Konto am 2026-10-03 abgenommen. Spec und Plan liegen im Coding-Cockpit (`25_Coding/shadow-tree/_SDD/`, CORE-META-14). Für neue Vorhaben gilt: erst Kit-first-Sondierung (`../AGENTS.md` + `../REGISTRY.md`), dann `superpowers:brainstorming` → Spec → Plan → TDD.
 
 ## Project character
 
