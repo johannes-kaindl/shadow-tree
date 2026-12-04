@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/shadow-tree/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/shadow-tree/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Shadow Tree (UI-STANDARD §10): EN kanonisch, DE vollständig. Die Hilfe-Zeile trägt das Kit (`helpSettingDefinitionFor`), hier stehen nur die Schlüssel der App. Die Schlüsselmengen und Platzhalter prüft `tests/apps/shadow-tree/strings.test.ts`. */
 import { t } from "../../kit/i18n";
 

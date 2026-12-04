@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/shadow-tree/obsidian/folder-menu.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/shadow-tree/obsidian/folder-menu.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { Menu } from "obsidian";
 import type { PinState } from "../core/settings";
 import { t } from "../../../kit/i18n";

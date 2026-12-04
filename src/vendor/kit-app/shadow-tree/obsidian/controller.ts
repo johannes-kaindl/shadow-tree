@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, TFolder, setIcon, type Plugin } from "obsidian";
 import { t } from "../../../kit/i18n";
 import { debounced, type Debounced } from "../../../kit/debounce";

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/shadow-tree/core/tree.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/shadow-tree/core/tree.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Der Eingabebaum des Evaluators: schlicht, ohne Obsidian-Typen, damit src/core pur bleibt. */
 export interface FolderNode {
   /** Vault-relativer Pfad ohne führenden und ohne abschließenden Slash; "" ist der Root. */

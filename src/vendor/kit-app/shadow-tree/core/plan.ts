@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/shadow-tree/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/shadow-tree/core/plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Plan eines Pins, ohne zu schreiben: dieselben reinen Funktionen wie beim Speichern (`withPin`, `evaluate`), gerechnet am übergebenen Baum.
  *  Der Probelauf am CLI ruft nur das. */
 import { evaluate, rulesFromSettings, type HiddenFolder } from "./evaluate";
