@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Commands for Obsidian's command line interface: `shadow-tree:status`, `shadow-tree:hidden` (list the hidden folders with the reason), `shadow-tree:reveal` (show all folders or hide them again), `shadow-tree:pin` and `shadow-tree:unpin` (per folder). The writing commands take `dry-run`. The Sync exclusion switch stays in the settings.
+
+### Fixed
+
+- Settings page: the blocks for pins, hidden folders and Sync status get the inner spacing of the neighbouring rows (shared library stylesheet).
+
+### Changed
+
+- Shared library updated to `obsidian-kit` 0.121.0 plus the command line binding, and `code-kit` 0.103.0.
+
 ## [0.2.0] — 2026-12-02
 
 ### Changed

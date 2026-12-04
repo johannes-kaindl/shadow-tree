@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { findVendoredCss, missingKitCss } from "./vendor/kit/kit-css";
+import { runCli } from "./vendor/kit/obsidian-mock";
+import { validateCliStatus } from "../src/vendor/kit/cli-contract";
 import ShadowTreePlugin from "../src/main";
 
 describe("ShadowTreePlugin (Verdrahtung)", () => {
@@ -15,6 +17,19 @@ describe("ShadowTreePlugin (Verdrahtung)", () => {
     expect((plugin as unknown as { commands: { id: string }[] }).commands.map((c) => c.id)).toEqual(["toggle-hidden-folders"]);
     expect((plugin as unknown as { settingTabs: unknown[] }).settingTabs).toHaveLength(1);
     expect(plugin.controller.settings.hideEmpty).toBe(true);
+    (plugin as unknown as { registered: (() => unknown)[] }).registered.forEach((cb) => cb());
+  });
+  it("binds the commands for the Obsidian CLI without a defect", async () => {
+    const root = { path: "/", children: [], isRoot: () => true };
+    const app = {
+      vault: { getRoot: () => root, on: () => ({}) },
+      workspace: { onLayoutReady: () => {}, rootSplit: { doc: {} }, on: () => ({}) },
+    };
+    const plugin = new ShadowTreePlugin(app as never, { id: "shadow-tree", name: "Shadow Tree", version: "0.0.0" } as never);
+    await plugin.onload();
+    expect(plugin.controller.cli.defects).toEqual([]);
+    expect(plugin.controller.cli.commands).toEqual(["shadow-tree:status", "shadow-tree:hidden", "shadow-tree:reveal", "shadow-tree:pin", "shadow-tree:unpin"]);
+    expect(validateCliStatus(JSON.parse(await runCli(plugin, "shadow-tree:status", { format: "json" })))).toEqual([]);
     (plugin as unknown as { registered: (() => unknown)[] }).registered.forEach((cb) => cb());
   });
   it("styles.css carries every vendored kit stylesheet constant (SHADOW_TREE_CSS)", () => {

@@ -1,10 +1,10 @@
 {
   "source": "obsidian-kit",
-  "version": "0.116.0",
-  "sha": "bca2434",
+  "version": "0.121.0",
+  "sha": "c97b128",
   "vendored": "folder-hide.ts, vault-path.ts",
-  "code_kit_version": "0.97.0",
-  "code_kit_sha": "d472452",
-  "code_kit_vendored": "i18n.ts, ignore.ts, debounce.ts, is-record.ts, settings_schema.ts, folder-scope.ts, fold-case.ts, num.ts, rel-path.ts, error-message.ts",
+  "code_kit_version": "0.103.0",
+  "code_kit_sha": "d268922",
+  "code_kit_vendored": "i18n.ts, ignore.ts, debounce.ts, is-record.ts, settings_schema.ts, folder-scope.ts, fold-case.ts, num.ts, rel-path.ts, error-message.ts, cli-contract.ts",
   "license": "AGPL-3.0-or-later"
 }

@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.116.0"
+      "ref": "c97b128735227f8d4396fc32521b666d03bbcf76"
     },
     "code-kit": {
-      "ref": "0.97.0"
+      "ref": "0.103.0"
     }
   },
   "targets": [
@@ -37,7 +37,8 @@
         "fold-case",
         "num",
         "rel-path",
-        "error-message"
+        "error-message",
+        "cli-contract"
       ]
     },
     {
@@ -50,7 +51,8 @@
         "settings_walker",
         "watch-folder",
         "plugin-language",
-        "setting-body-host"
+        "setting-body-host",
+        "cli-actions"
       ],
       "rewrite": [
         [
@@ -116,7 +118,8 @@
         "evaluate",
         "settings",
         "sync-plan",
-        "hidden-view"
+        "hidden-view",
+        "plan"
       ],
       "rewrite": [
         [
@@ -131,6 +134,7 @@
       "source": "obsidian-kit",
       "from": "src/apps/shadow-tree/obsidian",
       "modules": [
+        "cli",
         "controller",
         "folder-menu",
         "settings-tab",

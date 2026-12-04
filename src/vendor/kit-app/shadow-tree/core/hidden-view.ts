@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/shadow-tree/core/hidden-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/shadow-tree/core/hidden-view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { HiddenFolder } from "./evaluate";
 
 /** ViewModel für die Settings-Liste „derzeit ausgeblendet“ und den Ribbon-Knopf (UI-STANDARD §6: State → ViewModel). */

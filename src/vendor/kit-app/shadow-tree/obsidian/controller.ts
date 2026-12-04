@@ -1,15 +1,17 @@
-// vendored from obsidian-kit@0.116.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, TFolder, setIcon, type Plugin } from "obsidian";
 import { t } from "../../../kit/i18n";
 import { debounced, type Debounced } from "../../../kit/debounce";
 import { errorMessage } from "../../../kit/error-message";
 import { watchFolder, type FolderWatch } from "../../../kit-obsidian/watch-folder";
 import { installFolderHide, type FolderHideHandle } from "../../../kit-obsidian/folder-hide";
+import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { tn } from "../strings";
 import { evaluate, evaluateSyncTargets, rulesFromSettings, type HiddenFolder } from "../core/evaluate";
 import { ribbonState } from "../core/hidden-view";
 import { loadSettings, pinOf, withPin, type PinState, type ShadowTreeSettings } from "../core/settings";
 import { planSyncExclusions } from "../core/sync-plan";
+import { registerShadowTreeCli } from "./cli";
 import { addPinMenuItems } from "./folder-menu";
 import { syncFacade, type SyncUnavailable } from "./sync-exclude";
 import { snapshotVault } from "./tree-snapshot";
@@ -41,6 +43,8 @@ export class ShadowTreeController {
   /** Sitzungszustand „alles einblenden“; nicht persistiert (Spec § 6). */
   revealed = false;
   sheetSupported = true;
+  /** Ergebnis der Anmeldung am Obsidian-CLI (`load`). */
+  cli!: CliRegistration;
   /** Injizierbar für Tests. */
   installSheet: typeof installFolderHide = installFolderHide;
   timers: Timers = { set: (cb, ms) => window.setTimeout(cb, ms), clear: (id) => window.clearTimeout(id) };
@@ -58,7 +62,12 @@ export class ShadowTreeController {
 
   constructor(readonly plugin: Plugin) {}
 
-  /** Lädt die Einstellungen und registriert Ribbon, Befehl, Ordnermenü, Vault-Beobachtung und Einstellungen; die Sprache setzt der Aufrufer vorher (`mountShadowTree`). */
+  /** Läuft das Plugin über dem Vault? Erst ab Layout-Bereitschaft (Blatt eingesetzt) und bis zum Entladen. */
+  get ready(): boolean {
+    return this.sheet !== null;
+  }
+
+  /** Lädt die Einstellungen und registriert Ribbon, Befehl, Ordnermenü, Vault-Beobachtung, Einstellungen und die CLI-Befehle; die Sprache setzt der Aufrufer vorher (`mountShadowTree`). */
   async load(): Promise<void> {
     this.settings = loadSettings(await this.plugin.loadData());
     this.syncDebounce = debounced(() => { this.applySync(); }, SYNC_DEBOUNCE_MS, {
@@ -80,6 +89,7 @@ export class ShadowTreeController {
       addPinMenuItems(menu, pinOf(this.settings, file.path), (state) => { void this.setPin(file.path, state); });
     }));
     this.plugin.addSettingTab(new ShadowTreeSettingTab(this.plugin.app, this));
+    this.cli = registerShadowTreeCli(this.plugin, this);
 
     // Das Hauptfenster, in dem der Datei-Explorer lebt — nicht activeDocument (Pop-out-Falle, Kit-Modulkopf).
     this.plugin.app.workspace.onLayoutReady(() => {
