@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-05
+
 ### Added
 
 - Commands for Obsidian's command line interface: `shadow-tree:status`, `shadow-tree:hidden` (list the hidden folders with the reason), `shadow-tree:reveal` (show all folders or hide them again), `shadow-tree:pin` and `shadow-tree:unpin` (per folder). The writing commands take `dry-run`. The Sync exclusion switch stays in the settings.
