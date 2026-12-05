@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.122.0, src/apps/shadow-tree/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/shadow-tree/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Shadow Tree als App im Kit: blendet Ordner im Datei-Explorer aus, unter denen keine relevante Datei liegt oder die ein Ignore-Muster trifft.
  *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountShadowTree`) und `styles.css` (Kopie von `SHADOW_TREE_CSS`).
  *  Kein Export über das Haupt-Barrel; vendort wird `src/apps/shadow-tree/` über `tools/kit-sync` nach `src/vendor/kit-app/shadow-tree/`. */

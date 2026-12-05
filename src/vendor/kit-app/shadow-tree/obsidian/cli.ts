@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.122.0, src/apps/shadow-tree/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/shadow-tree/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von Shadow Tree am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt
  *  nur: Umschalten und Pins gehen durch dieselben Methoden des Controllers wie Befehl, Ribbon und Ordnermenü, der Probelauf eines Pins rechnet
  *  mit `planPin`. Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins.

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.122.0, src/apps/shadow-tree/obsidian/tree-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/shadow-tree/obsidian/tree-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { TFile, TFolder } from "obsidian";
 import type { FolderNode } from "../core/tree";
 
