@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/obsidian/watch-folder.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/obsidian/watch-folder.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Watches a vault folder and calls back once per burst of changes: a file created, modified, deleted or moved inside it. The same few
  *  lines stood in eight plugins, each with its own answer to which events count, whether a move out counts, how a folder is compared
  *  and whether a burst is debounced (Divergenz-Lauf 2026-11-25, Weg A; best exemplar vault-crews `src/main.ts:766`).

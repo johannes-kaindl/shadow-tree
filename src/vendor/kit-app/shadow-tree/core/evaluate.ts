@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/shadow-tree/core/evaluate.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/shadow-tree/core/evaluate.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { matchIgnore, parsePatterns, type IgnoreRule } from "../../../kit/ignore";
 import { parseExtensions, type PinState, type ShadowTreeSettings } from "./settings";
 import type { FolderNode } from "./tree";
