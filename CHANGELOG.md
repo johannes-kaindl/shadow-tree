@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-06
+
 ### Changed
 
 - The settings page is now an overview with sections (Rules, Pinned folders, Currently hidden, Obsidian Sync) and a help line on top. Exclusion patterns are a list of rows with a hint per row. Stored values keep working; no keys change.
