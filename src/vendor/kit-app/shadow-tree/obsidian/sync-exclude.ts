@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/shadow-tree/obsidian/sync-exclude.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/shadow-tree/obsidian/sync-exclude.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { isRecord } from "../../../kit/is-record";
 

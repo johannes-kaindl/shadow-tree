@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.126.0"
+      "ref": "0.135.0"
     },
     "code-kit": {
-      "ref": "0.105.0"
+      "ref": "0.115.0"
     }
   },
   "targets": [
@@ -38,7 +38,8 @@
         "num",
         "rel-path",
         "error-message",
-        "cli-contract"
+        "cli-contract",
+        "split-list"
       ]
     },
     {
@@ -52,7 +53,11 @@
         "watch-folder",
         "plugin-language",
         "setting-body-host",
-        "cli-actions"
+        "cli-actions",
+        "line-list-setting",
+        "setting-status",
+        "settings-overview",
+        "status-indicator"
       ],
       "rewrite": [
         [

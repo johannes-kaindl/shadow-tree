@@ -1,45 +1,67 @@
-// vendored from obsidian-kit@0.126.0, src/apps/shadow-tree/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/shadow-tree/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
-import { normalizeFolderPath } from "../../../kit/ignore";
+import { normalizeFolderPath, parsePatterns } from "../../../kit/ignore";
 import { settingBodyHost, refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
-import { helpSettingDefinitionFor } from "../../../kit-obsidian/help-setting";
+import { lineListSettingDefinition } from "../../../kit-obsidian/line-list-setting";
+import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
 import { FolderSuggest } from "../../../kit-obsidian/folder-suggest";
 import { hiddenView } from "../core/hidden-view";
 import { withPin, type PinState } from "../core/settings";
 import { tn } from "../strings";
 import type { ShadowTreeController } from "./controller";
 
-type ItemDef = { name?: string; desc?: string; visible?: () => boolean; control?: { type: string; key: string; rows?: number }; render?: (setting: Setting) => void };
-type GroupDef = { type: "group"; heading: string; items: ItemDef[] };
+// Die Seite baut die Kit-Übersicht (`settings-overview`) aus vier Fachbereichen: Regeln, Angepinnte Ordner, Derzeit ausgeblendet, Obsidian Sync (neun Zeilen: Abschnitte, keine Unterseiten, kein fester Bereich).
+// K1: die Ausschlussmuster sind die Kit-Zeilenliste (eine Regel je Zeile, Hinweis je Zeile, die beim Auswerten übersprungen würde).
 
 export class ShadowTreeSettingTab extends PluginSettingTab {
   constructor(app: App, readonly ctl: ShadowTreeController) {
     super(app, ctl.plugin);
+    installSettingsOverviewRefresh(this, () => this.areas());
   }
 
-  /** Deklarativ: Obsidian zeichnet die Seite selbst (Floor 1.15.1), ein `display()` gibt es nicht. Hilfe-Zeile (UI-STANDARD §8) ist immer das ERSTE Element. */
-  getSettingDefinitions(): SettingDefinitionItem[] {
-    const defs: (GroupDef | ReturnType<typeof helpSettingDefinitionFor>)[] = [
-      helpSettingDefinitionFor({ repo: "shadow-tree", lang: getLang() }),
-      { type: "group", heading: t("group.rules"), items: [
-        { name: t("set.hideEmpty"), desc: t("set.hideEmptyDesc"), control: { type: "toggle", key: "hideEmpty" } },
-        { name: t("set.extensions"), desc: t("set.extensionsDesc"), render: (s) => { this.renderTextField(s, "relevantExtensions", "set.extensions", "set.extensionsDesc", false); } },
-        { name: t("set.patterns"), desc: t("set.patternsDesc"), render: (s) => { this.renderTextField(s, "ignorePatterns", "set.patterns", "set.patternsDesc", true); } },
-        { name: t("set.patterns"), visible: () => this.ctl.invalidPatterns.length > 0, render: (s) => { this.renderInvalid(s); } },
-      ] },
-      { type: "group", heading: t("group.pins"), items: [
-        { name: t("group.pins"), desc: t("set.pinsDesc"), render: (s) => { this.renderPins(s); } },
-      ] },
-      { type: "group", heading: t("group.hidden"), items: [
-        { name: t("group.hidden"), render: (s) => { this.renderHidden(s); } },
-      ] },
-      { type: "group", heading: t("group.sync"), items: [
-        { name: t("set.syncExclude"), desc: t("set.syncExcludeDesc"), render: (s) => { this.renderSyncToggle(s); } },
-        { name: t("group.sync"), render: (s) => { this.renderSyncStatus(s); } },
-      ] },
+  /** Die Zeilen nach Fachbereichen. */
+  private areas(): SettingsArea[] {
+    return [
+      {
+        kind: "fach", name: t("group.rules"), desc: t("area.rulesDesc"),
+        items: [
+          { name: t("set.hideEmpty"), desc: t("set.hideEmptyDesc"), control: { type: "toggle", key: "hideEmpty" } },
+          // Deklaratives Textfeld: ein Neuzeichnen nach dem Speichern lässt Fokus und ungespeicherten Text stehen (gemessen 1.15.1), anders als eine Hatch-Zeile.
+          { name: t("set.extensions"), desc: t("set.extensionsDesc"), control: { type: "text", key: "relevantExtensions" } },
+          lineListSettingDefinition({
+            name: t("set.patterns"),
+            desc: t("set.patternsDesc"),
+            lang: getLang(),
+            rows: 6,
+            value: () => this.ctl.settings.ignorePatterns,
+            validate: (entry) => (parsePatterns(entry).invalid.length > 0 ? t("set.patternInvalid") : null),
+            // Die Liste „Derzeit ausgeblendet“ darunter zeigt die Wirkung: nach dem Speichern zeichnet der Tab neu (gespeichert wird beim Verlassen des Felds, nie je Tastendruck).
+            onChange: (text) => this.setControlValue("ignorePatterns", text),
+          }),
+        ],
+      },
+      {
+        kind: "fach", name: t("group.pins"), desc: t("area.pinsDesc"),
+        items: [{ name: t("group.pins"), desc: t("set.pinsDesc"), render: (s) => { this.renderPins(s); } }],
+      },
+      {
+        kind: "fach", name: t("group.hidden"), desc: t("area.hiddenDesc"),
+        items: [{ name: t("group.hidden"), render: (s) => { this.renderHidden(s); } }],
+      },
+      {
+        kind: "fach", name: t("group.sync"), desc: t("area.syncDesc"),
+        items: [
+          { name: t("set.syncExclude"), desc: t("set.syncExcludeDesc"), render: (s) => { this.renderSyncToggle(s); } },
+          { name: t("group.sync"), render: (s) => { this.renderSyncStatus(s); } },
+        ],
+      },
     ];
-    return defs as unknown as SettingDefinitionItem[];
+  }
+
+  /** Deklarativ: Obsidian zeichnet die Seite selbst (Floor 1.15.1), ein `display()` gibt es nicht. Hilfe-Zeile (UI-STANDARD §8) ist immer das ERSTE Element; die Übersicht setzt sie. */
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    return settingsOverviewDefinitions({ help: { repo: "shadow-tree" }, areas: this.areas(), lang: getLang() });
   }
 
   /** Host-Vertrag der deklarativen Controls. */
@@ -68,38 +90,6 @@ export class ShadowTreeSettingTab extends PluginSettingTab {
     this.ctl.settings = withPin(this.ctl.settings, path, state);
     await this.ctl.saveSettings();
     this.refreshUi();
-  }
-
-  /** Text- und Textarea-Felder speichern bei `blur`, nicht je Tastendruck (UI-STANDARD §8, Spec § 6): ein Speichern
-   *  löst Snapshot, Evaluator und Tab-Neuaufbau aus — je Zeichen würde das Feld unter dem Cursor zerstört
-   *  (Review 2026-09-30, Befund 2). Name und Beschreibung setzt der Hatch selbst, weil ungemessen ist, ob der native
-   *  Host sie vor `render` setzt (Kit-Kommentar help-setting). */
-  private renderTextField(setting: Setting, key: "relevantExtensions" | "ignorePatterns", nameKey: string, descKey: string, multiline: boolean): void {
-    setting.setName(t(nameKey)).setDesc(t(descKey));
-    const commit = (value: string): void => {
-      if (value === this.ctl.settings[key]) return;
-      void this.setControlValue(key, value);
-    };
-    if (multiline) {
-      setting.addTextArea((ta) => {
-        ta.setValue(this.ctl.settings[key]);
-        ta.inputEl.rows = 6;
-        ta.inputEl.setAttribute("aria-label", t(nameKey));
-        ta.inputEl.addEventListener("blur", () => { commit(ta.getValue()); });
-      });
-    } else {
-      setting.addText((tx) => {
-        tx.setValue(this.ctl.settings[key]);
-        tx.inputEl.setAttribute("aria-label", t(nameKey));
-        tx.inputEl.addEventListener("blur", () => { commit(tx.getValue()); });
-      });
-    }
-  }
-
-  private renderInvalid(setting: Setting): void {
-    const host = settingBodyHost(setting);
-    const bad = this.ctl.invalidPatterns;
-    host.createDiv({ cls: "sht-status sht-warning", text: tn("set.patternsInvalid", bad.length, bad.join(", ")) });
   }
 
   private renderPins(setting: Setting): void {

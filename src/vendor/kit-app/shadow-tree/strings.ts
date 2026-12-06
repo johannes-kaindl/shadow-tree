@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/shadow-tree/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/shadow-tree/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Shadow Tree (UI-STANDARD §10): EN kanonisch, DE vollständig. Die Hilfe-Zeile trägt das Kit (`helpSettingDefinitionFor`), hier stehen nur die Schlüssel der App. Die Schlüsselmengen und Platzhalter prüft `tests/apps/shadow-tree/strings.test.ts`. */
 import { t } from "../../kit/i18n";
 
@@ -10,8 +10,11 @@ export const SHADOW_TREE_STRINGS_EN: Record<string, string> = {
   "set.extensionsDesc": "File extensions that count as content, separated by commas or spaces. Everything else (code, images, build output) does not keep a folder visible.",
   "set.patterns": "Ignore patterns",
   "set.patternsDesc": "One rule per line, like a .gitignore for folders: a name without slash matches at any depth (node_modules), a path with slash is anchored at the vault root, * stays inside a folder name, ** crosses folders, ! undoes an earlier rule. Matching folders are hidden even if they contain notes, and their notes do not keep the parent visible. Case-sensitive. Full syntax: Help → Open documentation.",
-  "set.patternsInvalid.one": "{0} line could not be read and was skipped: {1}",
-  "set.patternsInvalid.many": "{0} lines could not be read and were skipped: {1}",
+  "set.patternInvalid": "The line could not be read and is skipped.",
+  "area.rulesDesc": "Which folders are hidden",
+  "area.pinsDesc": "Folders you always show or hide",
+  "area.hiddenDesc": "What is hidden right now",
+  "area.syncDesc": "Keep hidden folders out of Obsidian Sync",
   "group.pins": "Pinned folders",
   "set.pinsDesc": "Pins override rules: \"Always show\" keeps a folder and its parents visible, \"Always hide\" hides it even with notes inside. Right-click a folder in the file explorer to pin it.",
   "pin.show": "Always show",
@@ -63,8 +66,11 @@ export const SHADOW_TREE_STRINGS_DE: Record<string, string> = {
   "set.extensionsDesc": "Dateiendungen, die als Inhalt zählen, durch Komma oder Leerzeichen getrennt. Alles andere (Code, Bilder, Build-Ausgaben) hält einen Ordner nicht sichtbar.",
   "set.patterns": "Ausschlussmuster",
   "set.patternsDesc": "Eine Regel je Zeile, wie eine .gitignore für Ordner: ein Name ohne Schrägstrich trifft in jeder Tiefe (node_modules), ein Pfad mit Schrägstrich gilt ab dem Vault-Wurzelordner, * bleibt innerhalb eines Ordnernamens, ** geht über Ordner hinweg, ! hebt eine frühere Regel auf. Getroffene Ordner werden auch mit Notizen darin ausgeblendet, und ihre Notizen halten den Elternordner nicht sichtbar. Groß- und Kleinschreibung zählt. Vollständige Syntax: Hilfe → Dokumentation öffnen.",
-  "set.patternsInvalid.one": "{0} Zeile konnte nicht gelesen werden und wurde übersprungen: {1}",
-  "set.patternsInvalid.many": "{0} Zeilen konnten nicht gelesen werden und wurden übersprungen: {1}",
+  "set.patternInvalid": "Die Zeile konnte nicht gelesen werden und wird übersprungen.",
+  "area.rulesDesc": "Welche Ordner ausgeblendet werden",
+  "area.pinsDesc": "Ordner, die du immer zeigst oder ausblendest",
+  "area.hiddenDesc": "Was gerade ausgeblendet ist",
+  "area.syncDesc": "Ausgeblendete Ordner aus Obsidian Sync heraushalten",
   "group.pins": "Angepinnte Ordner",
   "set.pinsDesc": "Pins schlagen Regeln: „Immer anzeigen“ hält einen Ordner und seine Elternordner sichtbar, „Immer verstecken“ blendet ihn auch mit Notizen aus. Rechtsklick auf einen Ordner im Datei-Explorer pinnt ihn.",
   "pin.show": "Immer anzeigen",
