@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-11
+
 ### Added
 
 - `shadow-tree:unpin id=<path>` removes pins of folders that no longer exist.
