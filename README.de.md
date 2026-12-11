@@ -75,7 +75,7 @@ Das Plugin ergänzt Befehle an Obsidians Kommandozeile (CLI). Sie muss in Obsidi
 | `shadow-tree:hidden` | `limit=` (Standard 50) | Liest: die ausgeblendeten Ordner mit Grund (`empty`, `pattern`, `pinned`) |
 | `shadow-tree:reveal` | `state=show` oder `state=hide`; ohne Angabe wird umgeschaltet; `dry-run` | Der Sitzungsschalter des Ribbon-Symbols: alle Ordner zeigen oder die gelisteten wieder ausblenden |
 | `shadow-tree:pin` | `folder=` und `state=show` oder `state=hide`; `dry-run` | Pinnt einen Ordner; die Antwort sagt, ob er danach ausgeblendet ist |
-| `shadow-tree:unpin` | `folder=`; `dry-run` | Entfernt den Pin eines Ordners |
+| `shadow-tree:unpin` | `folder=` oder `id=`; `dry-run` | Entfernt den Pin eines Ordners |
 
 `folder=` ist der Pfad eines Ordners ab der Vault-Wurzel (nicht die Wurzel selbst). Der Pin sitzt auf diesem Ordner und setzt keine Pins auf Unterordner. `dry-run` schreibt nichts und sagt, was der Aufruf täte.
 
@@ -101,7 +101,7 @@ Error: no folder at "nowhere" (not-found) folder= takes the path of a folder fro
 
 - **Was geschrieben wird.** Keine Notiz und kein Anhang wird angelegt, geändert oder gelöscht, `paths` ist deshalb immer leer. `reveal` schreibt nichts auf die Platte und gilt, bis das Plugin neu geladen wird. `pin` und `unpin` speichern die Einstellungen des Plugins (`data.json`) und berechnen die Ansicht neu.
 - **Obsidian Sync.** Ist **Ausgeblendete Ordner auch aus Obsidian Sync ausschließen** an und Sync erreichbar, folgt auf eine Pin-Änderung einige Sekunden später ein Abgleich der ausgeschlossenen Ordner von Sync auf diesem Gerät; die Antwort sagt dann `"sync_follows":true`. Für den Schalter selbst und diesen Abgleich gibt es keinen Befehl.
-- **Pins auf Ordner, die es nicht mehr gibt,** lassen sich nur in den Einstellungen entfernen.
+- **Pins auf Ordner, die es nicht mehr gibt,** entfernt `shadow-tree:unpin id=<Pfad>` (der Ordnerpfad, den der Pin nennt) oder die Einstellungsseite. `unpin` nimmt `folder=` oder `id=`, nicht beides.
 
 ## So funktioniert es
 

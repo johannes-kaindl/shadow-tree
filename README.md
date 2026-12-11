@@ -75,7 +75,7 @@ The plugin adds commands to Obsidian's command line interface. It has to be swit
 | `shadow-tree:hidden` | `limit=` (default 50) | Reads: the hidden folders with the reason (`empty`, `pattern`, `pinned`) |
 | `shadow-tree:reveal` | `state=show` or `state=hide`; without it the switch is flipped; `dry-run` | The session switch of the ribbon icon: show every folder, or hide the listed ones again |
 | `shadow-tree:pin` | `folder=` and `state=show` or `state=hide`; `dry-run` | Pins one folder; says whether it ends up hidden |
-| `shadow-tree:unpin` | `folder=`; `dry-run` | Removes the pin of one folder |
+| `shadow-tree:unpin` | `folder=` or `id=`; `dry-run` | Removes the pin of one folder |
 
 `folder=` is the path of one folder from the vault root (not the root itself). The pin sits on that folder; it sets no pins on subfolders. `dry-run` writes nothing and says what the call would do.
 
@@ -101,7 +101,7 @@ Error: no folder at "nowhere" (not-found) folder= takes the path of a folder fro
 
 - **What gets written.** No note or attachment is created, changed or deleted, so `paths` is always empty. `reveal` writes nothing to disk and lasts until the plugin is reloaded. `pin` and `unpin` save the plugin's settings (`data.json`) and recompute the view.
 - **Obsidian Sync.** While **Also exclude hidden folders from Obsidian Sync** is on and Sync is available, a change of a pin is followed a few seconds later by an update of Sync's excluded folders on this device; the answer then says `"sync_follows":true`. The switch itself and that update have no command.
-- **Pins of folders that no longer exist** can only be removed in the settings.
+- **Pins of folders that no longer exist** are removed with `shadow-tree:unpin id=<path>` (the folder path the pin names) or in the settings. `unpin` takes `folder=` or `id=`, not both.
 
 ## How it works
 

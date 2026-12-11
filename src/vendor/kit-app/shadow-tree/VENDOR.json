@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.136.0",
-  "sha": "1d73562",
+  "version": "0.149.0",
+  "sha": "8848174",
   "vendored": "index.ts, strings.ts, styles.ts, tree.ts, evaluate.ts, settings.ts, sync-plan.ts, hidden-view.ts, plan.ts, cli.ts, controller.ts, folder-menu.ts, settings-tab.ts, sync-exclude.ts, tree-snapshot.ts",
   "license": "AGPL-3.0-or-later"
 }

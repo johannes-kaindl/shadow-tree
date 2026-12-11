@@ -1,8 +1,10 @@
-// vendored from obsidian-kit@0.136.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, TFolder, setIcon, type Plugin } from "obsidian";
 import { t } from "../../../kit/i18n";
 import { debounced, type Debounced } from "../../../kit/debounce";
 import { errorMessage } from "../../../kit/error-message";
+import { normalizeFolderPath } from "../../../kit/ignore";
+import { createDeviceStore, type DeviceValue } from "../../../kit-obsidian/device-store";
 import { watchFolder, type FolderWatch } from "../../../kit-obsidian/watch-folder";
 import { installFolderHide, type FolderHideHandle } from "../../../kit-obsidian/folder-hide";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
@@ -28,6 +30,8 @@ export type SyncStatus =
  *  damit ein Ordner, der während einer Umbenennung kurz leer ist, keinen Sync-Schreibvorgang erzeugt (Spec § 7). */
 export const VIEW_DEBOUNCE_MS = 250;
 export const SYNC_DEBOUNCE_MS = 3000;
+/** Name im gerätelokalen Speicher (Schlüssel `shadow-tree-sync-managed`). Nicht ändern: der Wert liegt nur auf dem Gerät, ein neuer Name verwaiste ihn. */
+const SYNC_MANAGED_KEY = "sync-managed";
 
 /** Zeitgeber, injizierbar für Tests (`window.setTimeout` im Plugin). */
 export interface Timers { set: (cb: () => void, ms: number) => number; clear: (id: number) => void; }
@@ -40,6 +44,8 @@ export class ShadowTreeController {
   /** Muster- und Pin-Treffer für Obsidian Sync, auch unter „leer“ ausgeblendeten Vorfahren; leer, solange der Opt-in aus ist. */
   syncTargets: HiddenFolder[] = [];
   invalidPatterns: string[] = [];
+  /** Was Shadow Tree auf diesem Gerät in die Sync-Ausschlussliste eingetragen hat — nur diese werden je entfernt. */
+  syncManaged: string[] = [];
   /** Sitzungszustand „alles einblenden“; nicht persistiert (Spec § 6). */
   revealed = false;
   sheetSupported = true;
@@ -53,6 +59,7 @@ export class ShadowTreeController {
   private ribbon: HTMLElement | null = null;
   private viewWatch: FolderWatch | null = null;
   private syncDebounce!: Debounced<[], void>;
+  private managedStore!: DeviceValue<string[]>;
   private lastSync: SyncStatus = { kind: "pending" };
   /** Nach einem Wurf von `setIgnoreFolders` ist unklar, ob Sync die Liste gespeichert hat: der nächste Lauf schreibt
    *  dieselbe Liste noch einmal, auch wenn der Plan „unverändert“ sagt. */
@@ -70,6 +77,15 @@ export class ShadowTreeController {
   /** Lädt die Einstellungen und registriert Ribbon, Befehl, Ordnermenü, Vault-Beobachtung, Einstellungen und die CLI-Befehle; die Sprache setzt der Aufrufer vorher (`mountShadowTree`). */
   async load(): Promise<void> {
     this.settings = loadSettings(await this.plugin.loadData());
+    // Fehlt der Wert auf diesem Gerät (oder ist er kaputt), gilt die Liste aus `data.json` (Altbestand bis 0.4.0) und wird sofort hier abgelegt;
+    // auch eine leere Liste ist danach ein eigener Stand, der alte Einträge nicht zurückholt.
+    this.managedStore = createDeviceStore(this.plugin.app, this.plugin.manifest.id, { onFinding: (f) => { console.warn(`shadow-tree: ${f.message}`); } })
+      .value<string[]>(SYNC_MANAGED_KEY, {
+        fallback: () => [...this.settings.syncManaged],
+        parse: (raw) => (Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string").map(normalizeFolderPath).filter((x) => x !== "") : undefined),
+        persistFallback: true,
+      });
+    this.syncManaged = this.managedStore.get();
     this.syncDebounce = debounced(() => { this.applySync(); }, SYNC_DEBOUNCE_MS, {
       setTimeout: (cb: () => void, ms: number) => this.timers.set(cb, ms),
       clearTimeout: (id: number) => { this.timers.clear(id); },
@@ -155,16 +171,16 @@ export class ShadowTreeController {
   }
 
   /** Sync-Ausschluss (Opt-in, Spec § 7). Schreibt nur bei echter Änderung; eigene Einträge stehen in
-   *  `syncManaged`, fremde werden nie entfernt. `saveData` direkt, nicht `saveSettings` — sonst Schleife. */
-  private applySync(): void {
+   *  `syncManaged` (gerätelokal), fremde werden nie entfernt. Rückgabe ist der Stand nach diesem Lauf. */
+  applySync(): SyncStatus {
     const facade = syncFacade(this.plugin.app);
-    if (!facade.available) { this.lastSync = { kind: "unavailable", reason: facade.reason }; return; }
+    if (!facade.available) return (this.lastSync = { kind: "unavailable", reason: facade.reason });
     // Nur Muster- und Pin-Treffer wandern in die Sync-Liste. Ein bloß „leerer“ Ordner kann Anhänge tragen, die der
     // Nutzer auf anderen Geräten will, und ein auf Gerät B leerer Ordner bekäme dort nie die Notizen von Gerät A
     // (Selbstsperre) — Review 2026-09-30, Befund 3. Die Treffer kommen aus `evaluateSyncTargets`, nicht aus `hidden`:
     // dort verschluckt ein „leerer“ Elternordner alle Muster-Kinder darunter (`__pycache__` in `scripts/` ohne Notizen).
     const desired = this.syncTargets.map((h) => h.path);
-    const plan = planSyncExclusions(facade.getIgnoreFolders(), this.settings.syncManaged, desired);
+    const plan = planSyncExclusions(facade.getIgnoreFolders(), this.syncManaged, desired);
     let managed = plan.managed;
     let failure: string | null = null;
     if (plan.changed || this.retryWrite) {
@@ -181,9 +197,9 @@ export class ShadowTreeController {
       const arrived = new Set(facade.getIgnoreFolders());
       managed = plan.managed.filter((p) => arrived.has(p));
     }
-    if (managed.join("\n") !== this.settings.syncManaged.join("\n")) {
-      this.settings.syncManaged = managed;
-      this.plugin.saveData(this.settings).catch((e: unknown) => { console.error("shadow-tree: saving syncManaged failed", e); });
+    if (managed.join("\n") !== this.syncManaged.join("\n")) {
+      this.syncManaged = managed;
+      this.managedStore.set(managed); // Ein Fehlschlag kommt als Befund (onFinding oben).
     }
     if (failure !== null) {
       this.lastSync = { kind: "error", message: failure };
@@ -197,6 +213,7 @@ export class ShadowTreeController {
     } else {
       this.lastSync = { kind: "ok", managed: managed.length, total: facade.getIgnoreFolders().length };
     }
+    return this.lastSync;
   }
 
   private onSheetError(e: unknown): void {

@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `shadow-tree:unpin id=<path>` removes pins of folders that no longer exist.
+- A “Request a feature” button in the help row of the settings.
+
+### Changed
+
+- The list of folders excluded from Obsidian Sync is now kept per device (existing entries are taken over). Before going back to 0.4.x, turn the Sync switch off — the old version does not know exclusions set later and never removes them.
+
 ## [0.4.0] — 2026-12-06
 
 ### Changed

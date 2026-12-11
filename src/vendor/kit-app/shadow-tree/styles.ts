@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/shadow-tree/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/shadow-tree/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Das Stylesheet von Shadow Tree (Präfix `sht-`): Settings-Tab, nur Theme-Variablen, kein `!important`, kein `:has()` (UI-STANDARD §3). Das Plugin kopiert die Konstante in seine `styles.css` (Store-Artefakt); `tests/apps/shadow-tree/styles.test.ts` hält Konstante und Regelmenge zusammen. */
 export const SHADOW_TREE_CSS = `.sht-desc {
   color: var(--text-muted);

@@ -1,8 +1,9 @@
-// vendored from obsidian-kit@0.136.0, src/apps/shadow-tree/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/shadow-tree/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von Shadow Tree am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt
  *  nur: Umschalten und Pins gehen durch dieselben Methoden des Controllers wie Befehl, Ribbon und Ordnermenü, der Probelauf eines Pins rechnet
  *  mit `planPin`. Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins.
- *  Nicht angebunden: der Schalter für Syncs Ausschlussliste und ihr Abgleich (`applySync` ist privat und meldet sein Ergebnis nur als Meldung). */
+ *  Nicht angebunden: der Schalter für Syncs Ausschlussliste und ihr Abgleich (`applySync` gibt seinen Stand zurück, ein Befehl dafür wartet auf
+ *  einen Beweislauf mit echtem Sync-Konto). */
 import type { Plugin } from "obsidian";
 import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { CliActionError, cliNumberParam, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
@@ -88,7 +89,7 @@ function pinFolder(call: CliCall): string {
 
 function pinOutcome(host: ShadowTreeController, folder: string, state: PinState | null, previous: PinState | null, hidden: readonly HiddenFolder[], changed: boolean, dryRun: boolean): CliOutcome {
   const entry = hiddenEntryFor(hidden, folder);
-  const syncFollows = changed && (host.settings.syncExclude || host.settings.syncManaged.length > 0) && host.syncStatus().kind !== "unavailable";
+  const syncFollows = changed && (host.settings.syncExclude || host.syncManaged.length > 0) && host.syncStatus().kind !== "unavailable";
   const what = state === null
     ? (changed ? `${dryRun ? "Would remove" : "Removed"} the ${previous} pin of ${folder}.` : `${folder} has no pin.`)
     : (changed ? `${dryRun ? "Would pin" : "Pinned"} ${folder} to ${state}${previous === null ? "" : ` (was ${previous})`}.` : `${folder} already has a ${state} pin.`);
@@ -111,15 +112,27 @@ function pinOutcome(host: ShadowTreeController, folder: string, state: PinState 
   };
 }
 
-function previewPin(host: ShadowTreeController, call: CliCall, state: PinState | null): CliOutcome {
-  const folder = pinFolder(call);
+/** Der Pin eines `unpin`: `folder=` (ein vorhandener Ordner) oder `id=` (der Pfad, den der Pin nennt, auch wenn es den Ordner nicht mehr gibt). */
+function unpinFolder(host: ShadowTreeController, call: CliCall): string {
+  const id = call.values.id;
+  if (id === undefined) {
+    if (call.target?.kind !== "folder") throw new CliActionError("usage", `"${call.command}" needs folder=<folder path> or id=<pin path>`);
+    return pinFolder(call);
+  }
+  if (call.target !== null) throw new CliActionError("usage", `"${call.command}" takes folder= or id=, not both`);
+  const path = normalizeFolderPath(id);
+  if (path === "") throw new CliActionError("usage", "id= takes the folder path a pin names, not the vault root");
+  if (!Object.keys(host.settings.pins).includes(path)) throw new CliActionError("not-found", `no pin names "${path}"`, "The settings tab of the plugin lists the pins.");
+  return path;
+}
+
+function previewPin(host: ShadowTreeController, folder: string, state: PinState | null): CliOutcome {
   requireReady(host);
   const plan = planPin(host.settings, snapshotVault(host.plugin.app.vault.getRoot()), folder, state);
   return pinOutcome(host, folder, state, plan.previous, plan.hidden, plan.changed, true);
 }
 
-async function runPin(host: ShadowTreeController, call: CliCall, state: PinState | null): Promise<CliOutcome> {
-  const folder = pinFolder(call);
+async function runPin(host: ShadowTreeController, folder: string, state: PinState | null): Promise<CliOutcome> {
   requireReady(host);
   const plan = planPin(host.settings, snapshotVault(host.plugin.app.vault.getRoot()), folder, state);
   if (!plan.changed) return pinOutcome(host, folder, state, plan.previous, plan.hidden, false, false);
@@ -161,18 +174,19 @@ export function shadowTreeCliActions(host: ShadowTreeController): CliAction[] {
       stateOnly: true,
       scope: ["folder"],
       params: [{ name: "state", value: "show|hide", required: true, description: "The pin to set." }],
-      preview: (call) => previewPin(host, call, wantedPin(call)),
-      run: (call) => runPin(host, call, wantedPin(call)),
+      preview: (call) => { const state = wantedPin(call); return previewPin(host, pinFolder(call), state); },
+      run: (call) => { const state = wantedPin(call); return runPin(host, pinFolder(call), state); },
     },
     {
       name: "unpin",
-      description: "Remove the pin of one folder (folder=, required) so that the rules decide again. Saves the settings of the plugin; while the Sync exclusion switch is on, the plugin updates Obsidian Sync's exclusion list of this device a few seconds later. A pin of a folder that no longer exists can only be removed in the settings.",
+      description: "Remove one pin so that the rules decide again: folder= for an existing folder, or id= (the path the pin names) for a folder that no longer exists; give exactly one of them. Saves the settings of the plugin; while the Sync exclusion switch is on, the plugin updates Obsidian Sync's exclusion list of this device a few seconds later.",
       writes: true,
       dryRun: true,
       stateOnly: true,
       scope: ["folder"],
-      preview: (call) => previewPin(host, call, null),
-      run: (call) => runPin(host, call, null),
+      params: [{ name: "id", value: "<pin path>", description: "The folder path of a saved pin, also when that folder no longer exists." }],
+      preview: (call) => previewPin(host, unpinFolder(host, call), null),
+      run: (call) => runPin(host, unpinFolder(host, call), null),
     },
   ];
 }
