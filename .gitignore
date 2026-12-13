@@ -7,3 +7,6 @@ data.json
 .gui-smoke.mjs
 .superpowers/
 .shots.mjs
+
+# Die Smoke-Fixture braucht ihre node_modules-Ordner im Git (sie sind der Prüfgegenstand).
+!fixtures/vault/notes/**/node_modules/
