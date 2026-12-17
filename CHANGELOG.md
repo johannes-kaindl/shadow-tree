@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- CLI actions `sync-apply` (dry run by default, applies with `overwrite=true`) and `sync-exclude` (`state=on|off`).
+
 ## [0.5.0] — 2026-12-11
 
 ### Added

@@ -28,7 +28,7 @@ describe("ShadowTreePlugin (Verdrahtung)", () => {
     const plugin = new ShadowTreePlugin(app as never, { id: "shadow-tree", name: "Shadow Tree", version: "0.0.0" } as never);
     await plugin.onload();
     expect(plugin.controller.cli.defects).toEqual([]);
-    expect(plugin.controller.cli.commands).toEqual(["shadow-tree:status", "shadow-tree:hidden", "shadow-tree:reveal", "shadow-tree:pin", "shadow-tree:unpin"]);
+    expect(plugin.controller.cli.commands).toEqual(["shadow-tree:status", "shadow-tree:hidden", "shadow-tree:reveal", "shadow-tree:pin", "shadow-tree:unpin", "shadow-tree:sync-apply", "shadow-tree:sync-exclude"]);
     expect(validateCliStatus(JSON.parse(await runCli(plugin, "shadow-tree:status", { format: "json" })))).toEqual([]);
     (plugin as unknown as { registered: (() => unknown)[] }).registered.forEach((cb) => cb());
   });

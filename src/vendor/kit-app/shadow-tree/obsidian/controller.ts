@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.158.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, TFolder, setIcon, type Plugin } from "obsidian";
 import { t } from "../../../kit/i18n";
 import { debounced, type Debounced } from "../../../kit/debounce";
@@ -12,10 +12,10 @@ import { tn } from "../strings";
 import { evaluate, evaluateSyncTargets, rulesFromSettings, type HiddenFolder } from "../core/evaluate";
 import { ribbonState } from "../core/hidden-view";
 import { loadSettings, pinOf, withPin, type PinState, type ShadowTreeSettings } from "../core/settings";
-import { planSyncExclusions } from "../core/sync-plan";
+import { planSyncExclusions } from "../../../kit/sync-exclusion-plan";
 import { registerShadowTreeCli } from "./cli";
 import { addPinMenuItems } from "./folder-menu";
-import { syncFacade, type SyncUnavailable } from "./sync-exclude";
+import { syncFacade, type SyncUnavailable } from "../../../kit-obsidian/sync-exclude";
 import { snapshotVault } from "./tree-snapshot";
 import { ShadowTreeSettingTab } from "./settings-tab";
 
@@ -25,6 +25,11 @@ export type SyncStatus =
   | { kind: "ok"; managed: number; total: number }
   | { kind: "partial"; arrived: number; wanted: number }
   | { kind: "error"; message: string };
+
+/** Was ein Abgleich mit Syncs Ausschlussliste ändern würde, ohne zu schreiben (Probelauf des CLI). `add`/`remove` sind Pfade; `remove` sind nur eigene Einträge. */
+export type SyncPreview =
+  | { kind: "unavailable"; reason: SyncUnavailable }
+  | { kind: "plan"; add: string[]; remove: string[]; changed: boolean };
 
 /** Ansicht: Vault-Events werden auf 250 ms entprellt; der Sync-Schreibpfad wartet weitere 3 s Ruhe,
  *  damit ein Ordner, der während einer Umbenennung kurz leer ist, keinen Sync-Schreibvorgang erzeugt (Spec § 7). */
@@ -157,6 +162,17 @@ export class ShadowTreeController {
     const facade = syncFacade(this.plugin.app);
     if (!facade.available) return { kind: "unavailable", reason: facade.reason };
     return this.lastSync.kind === "unavailable" ? { kind: "pending" } : this.lastSync;
+  }
+
+  /** Was `applySync` jetzt schreiben würde (rein lesend). Dieselbe Planung wie dort: der Probelauf von `sync-apply` darf nichts anderes behaupten. */
+  planSync(): SyncPreview {
+    const facade = syncFacade(this.plugin.app);
+    if (!facade.available) return { kind: "unavailable", reason: facade.reason };
+    const current = facade.getIgnoreFolders();
+    const plan = planSyncExclusions(current, this.syncManaged, this.syncTargets.map((h) => h.path));
+    const next = new Set(plan.next);
+    const before = new Set(current);
+    return { kind: "plan", add: plan.next.filter((p) => !before.has(p)), remove: current.filter((p) => !next.has(p)), changed: plan.changed };
   }
 
   private applyView(): void {

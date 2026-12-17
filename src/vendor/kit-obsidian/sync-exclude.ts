@@ -1,22 +1,23 @@
-// vendored from obsidian-kit@0.149.0, src/apps/shadow-tree/obsidian/sync-exclude.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.158.0, src/obsidian/sync-exclude.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// Fassade auf die Ausschlussliste des Sync-Core-Plugins. `setIgnoreFolders` ersetzt die GANZE Liste: wer schreibt, plant mit `planSyncExclusions` (`../pure/sync-exclusion-plan`) aus dem eben gelesenen Stand,
+// damit fremde Einträge bleiben. Herkunft: App `shadow-tree` `obsidian/sync-exclude.ts` (gehoben Welle 48, D18).
 import type { App } from "obsidian";
-import { isRecord } from "../../../kit/is-record";
+import { isRecord } from "../kit/is-record";
 
-/** Fassade auf die Ausschlussliste des Sync-Core-Plugins (Spec § 7).
+/** Fassade auf die Ausschlussliste des Sync-Core-Plugins.
  *
  *  ⚠️ INTERNE API OHNE VERTRAG — gemessen an obsidian-1.14.3.asar (2026-09-30): die Sync-Instanz hält
  *  `filter.ignoreFolders: string[]` (Vault-relative Pfade ohne abschließenden Slash) und
  *  `setIgnoreFolders(paths)` ruft `changeFilter`, `forceSaveData` und `requestSync` — derselbe Aufruf, den der
  *  Dialog „Manage excluded folders“ benutzt; `vaultId` ist die Kennung des verbundenen Remote-Vaults (null ohne
  *  Konto). Ändert ein Obsidian-Update die Form, liefert `syncFacade`
- *  `no-api`, und das Plugin arbeitet ohne Sync-Ausschluss weiter; nichts bricht. */
+ *  `no-api`, und der Aufrufer arbeitet ohne Sync-Ausschluss weiter; nichts bricht. */
 export type SyncUnavailable = "no-plugin" | "disabled" | "no-api" | "no-account";
 export type SyncFacade =
   | { available: true; getIgnoreFolders(): string[]; setIgnoreFolders(paths: string[]): void }
   | { available: false; reason: SyncUnavailable };
 
 interface SyncInstanceShape { filter: { ignoreFolders: string[] }; setIgnoreFolders(paths: string[]): void; vaultId?: unknown; }
-
 
 function asInstance(x: unknown): SyncInstanceShape | null {
   if (!isRecord(x) || typeof x.setIgnoreFolders !== "function") return null;

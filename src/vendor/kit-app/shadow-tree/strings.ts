@@ -1,6 +1,7 @@
-// vendored from obsidian-kit@0.149.0, src/apps/shadow-tree/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.158.0, src/apps/shadow-tree/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Shadow Tree (UI-STANDARD §10): EN kanonisch, DE vollständig. Die Hilfe-Zeile trägt das Kit (`helpSettingDefinitionFor`), hier stehen nur die Schlüssel der App. Die Schlüsselmengen und Platzhalter prüft `tests/apps/shadow-tree/strings.test.ts`. */
-import { t } from "../../kit/i18n";
+// Zählform (`<base>.one` / `<base>.many`, Zahl = {0}) aus code-kit; die Aufrufer holen sie weiter hier.
+export { tn } from "../../kit/i18n";
 
 export const SHADOW_TREE_STRINGS_EN: Record<string, string> = {
   "group.rules": "Rules",
@@ -116,8 +117,3 @@ export const SHADOW_TREE_STRINGS_DE: Record<string, string> = {
 
 /** Beide Sprachen für `initPluginLanguage({ strings })`. */
 export const SHADOW_TREE_STRINGS = { en: SHADOW_TREE_STRINGS_EN, de: SHADOW_TREE_STRINGS_DE };
-
-/** Zählform: `<base>.one` bei genau 1, sonst `<base>.many`; die Zahl ist immer Platzhalter {0}. */
-export function tn(base: string, n: number, ...rest: (string | number)[]): string {
-  return t(n === 1 ? `${base}.one` : `${base}.many`, String(n), ...rest);
-}

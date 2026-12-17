@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.149.0, src/apps/shadow-tree/core/sync-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-/** Plant die Sync-Ausschlussliste (Spec § 7): Einträge, die nicht von Shadow Tree stammen, bleiben immer;
- *  die eigenen werden durch `desired` ersetzt. `managed` im Ergebnis sind nur die Pfade, die WIR neu beitragen —
- *  ein Pfad, den der Nutzer schon selbst ausgeschlossen hatte, wird nie unser Eigentum. Ein Pfad unter einem anderen
+// vendored from obsidian-kit@0.158.0, src/pure/sync-exclusion-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// Plan für die Ausschlussliste von Obsidian Sync: nur die selbst verwalteten Einträge ändern. Kein obsidian-Import. Herkunft: App `shadow-tree` `core/sync-plan.ts` (gehoben Welle 48, D18).
+/** Plant die Sync-Ausschlussliste : Einträge, die der Aufrufer nicht als eigene (`managed`) führt, bleiben immer;
+ *  die eigenen werden durch `desired` ersetzt. `managed` im Ergebnis sind nur die Pfade, die der Aufrufer neu beiträgt —
+ *  ein Pfad, den der Nutzer schon selbst ausgeschlossen hatte, wird nie sein Eigentum. Ein Pfad unter einem anderen
  *  Eintrag (fremd oder gewünscht) wird nicht eingetragen: Sync schließt `ordner/…` über `startsWith("ordner/")` aus
  *  (app.js 1.14.5, `_allowSyncFile`), der Kindeintrag wäre nur Ballast — jeder Eintrag kostet Sync bei jeder Datei eine Prüfung. */
 export interface SyncPlan { next: string[]; managed: string[]; changed: boolean; }

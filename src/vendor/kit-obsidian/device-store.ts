@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/obsidian/device-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.158.0, src/obsidian/device-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Gerätelokaler Zustand eines Plugins über `app.loadLocalStorage`/`saveLocalStorage`: je Gerät und Vault, nie synchronisiert (anders als `data.json`), seit Obsidian 1.8.7 (Kit-Untergrenze).
  *  Der Divergenz-Lauf vom 2026-11-25 (Weg B) fand denselben Zugriff in fünf Plugins, jedes mit eigener Antwort darauf, ob ein Wurf gefangen wird, wie ein Schlüssel heißt und was mit
  *  einem kaputten Wert geschieht. Bestes Exemplar filename-sanitizer `src/obsidian/device.ts:13` (Lesen und Schreiben fangen Würfe, `false` als Text); Anschluss an
@@ -25,7 +25,7 @@
  *  Träger (gelesen, nicht umgestellt): filename-sanitizer `src/obsidian/device.ts:13`, pseudonymizer `src/obsidian/device.ts:24`, docs-mirror `src/obsidian/device-state.ts:18`,
  *  finance-ledger `src/state/filterState.ts:36`, audio-interface `src/main.ts:89`. */
 
-import type { App } from "obsidian";
+import { Platform, type App } from "obsidian";
 import { errorMessage } from "../kit/error-message";
 
 export type DeviceStorageApp = Pick<App, "loadLocalStorage" | "saveLocalStorage">;
@@ -94,6 +94,41 @@ export function deviceFlag(fallback: boolean | (() => boolean)): DeviceValueSpec
     fallback,
     parse: (raw) => (raw === "on" || raw === true ? true : raw === "off" ? false : undefined),
     store: (on) => (on ? "on" : "off"),
+  };
+}
+
+/** Der lesbare Gerätename: `Desktop-xxxx` oder `Mobile-xxxx`, beim ersten Lesen festgeschrieben und danach stabil. Eine leere Eingabe vergibt sofort
+ *  neu (sonst schriebe der nächste, der den Namen nur liest). Träger: filename-sanitizer `obsidian/device.ts` (Vorlage) und pseudonymizer
+ *  `obsidian/device.ts`. Angeglichen ohne Grund zur Abweichung: die Zufallszahl kommt aus `crypto.getRandomValues`. Der Schlüssel-Name bleibt beim
+ *  Aufrufer (`name` bzw. `device-name`), weil auf den Geräten schon Werte darunter liegen. `random` liefert eine ganze Zahl von 0 bis 0xffff; alles andere (etwa `Math.random`) wird verworfen,
+ *  dann gilt `crypto`. */
+export function deviceName(options: { mobile?: () => boolean; random?: () => number } = {}): DeviceValueSpec<string> {
+  const mobile = options.mobile ?? (() => Platform.isMobile);
+  const secure = (): number => crypto.getRandomValues(new Uint16Array(1))[0] ?? 0;
+  const random = (): number => {
+    const n = options.random?.() ?? secure();
+    return Number.isInteger(n) && n >= 0 && n <= 0xffff ? n : secure();
+  };
+  const fresh = (): string => `${mobile() ? "Mobile" : "Desktop"}-${random().toString(16).padStart(4, "0")}`;
+  return {
+    fallback: fresh,
+    parse: (raw) => (typeof raw === "string" && raw.trim() !== "" ? raw : undefined),
+    store: (name) => (name.trim() === "" ? fresh() : name.trim()),
+    persistFallback: true,
+  };
+}
+
+/** Ein Wert als JSON-Text im Gerätespeicher: was kein Text, kein JSON oder vom Prüfer abgelehnt ist (auch mit Wurf), gilt als ungültig und bleibt liegen, bis
+ *  `set` oder `clear` es ersetzt. `parse` bekommt nur geparstes JSON; `null` (auch `undefined`) löscht. Träger: finance-ledger `obsidian/state/filterState.ts` und
+ *  docs-mirror `obsidian/device-state.ts` (beide gleich). */
+export function deviceJson<T>(fallback: T | (() => T), parse: (json: unknown) => T | undefined): DeviceValueSpec<T> {
+  return {
+    fallback,
+    parse: (raw) => {
+      if (typeof raw !== "string") return undefined;
+      try { return parse(JSON.parse(raw) as unknown); } catch { return undefined; }
+    },
+    store: (value) => (value === null || value === undefined ? null : JSON.stringify(value)),
   };
 }
 
@@ -178,7 +213,16 @@ export function createDeviceStore(app: DeviceStorageApp, pluginId: string, optio
         key: k,
         get: () => read().value,
         read,
-        set: (v) => schreibe(k, roh(v)),
+        set: (v) => {
+          let raw: unknown;
+          // `store` kann werfen (JSON: Zyklus, BigInt); auch das ist ein Ergebnis, kein Wurf.
+          try { raw = roh(v); } catch (e) {
+            const message = `${k}: Wert nicht speicherbar (${errorMessage(e)})`;
+            melde({ key: k, kind: "write-failed", message }, null);
+            return { ok: false, error: "write-failed", message };
+          }
+          return schreibe(k, raw);
+        },
         clear: () => schreibe(k, null),
       };
     },

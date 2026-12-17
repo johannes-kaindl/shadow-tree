@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.149.0"
+      "ref": "0.158.0"
     },
     "code-kit": {
-      "ref": "0.123.0"
+      "ref": "0.127.2"
     }
   },
   "targets": [
@@ -14,7 +14,10 @@
       "from": "src/pure",
       "modules": [
         "folder-hide",
-        "vault-path"
+        "vault-path",
+        "sync-exclusion-plan",
+        "output-target",
+        "shared-settings"
       ],
       "rewrite": [
         [
@@ -39,7 +42,14 @@
         "rel-path",
         "error-message",
         "cli-contract",
-        "split-list"
+        "split-list",
+        "frontmatter-field",
+        "iso-date",
+        "list-summary",
+        "string-list",
+        "timeout",
+        "validate-input",
+        "filename-template"
       ]
     },
     {
@@ -58,11 +68,18 @@
         "device-store",
         "setting-status",
         "settings-overview",
-        "status-indicator"
+        "status-indicator",
+        "sync-exclude",
+        "plugin-api",
+        "shared-settings"
       ],
       "rewrite": [
         [
           "../pure/",
+          "../kit/"
+        ],
+        [
+          "../vendor/code-kit/pure/",
           "../kit/"
         ],
         [
@@ -76,11 +93,18 @@
       "source": "obsidian-kit",
       "from": "src/obsidian",
       "modules": [
-        "folder-hide"
+        "folder-hide",
+        "sync-exclude",
+        "plugin-api",
+        "shared-settings"
       ],
       "rewrite": [
         [
           "../pure/",
+          "../kit/"
+        ],
+        [
+          "../vendor/code-kit/pure/",
           "../kit/"
         ]
       ]
@@ -123,7 +147,6 @@
         "tree",
         "evaluate",
         "settings",
-        "sync-plan",
         "hidden-view",
         "plan"
       ],
@@ -144,7 +167,6 @@
         "controller",
         "folder-menu",
         "settings-tab",
-        "sync-exclude",
         "tree-snapshot"
       ],
       "rewrite": [
@@ -155,6 +177,10 @@
         [
           "../../../obsidian/",
           "../../../kit-obsidian/"
+        ],
+        [
+          "../../../pure/",
+          "../../../kit/"
         ]
       ]
     }
