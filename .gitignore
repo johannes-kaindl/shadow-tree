@@ -10,3 +10,4 @@ data.json
 
 # Die Smoke-Fixture braucht ihre node_modules-Ordner im Git (sie sind der Prüfgegenstand).
 !fixtures/vault/notes/**/node_modules/
+.w48-cli-smoke.mjs
