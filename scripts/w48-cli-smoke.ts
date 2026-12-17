@@ -46,8 +46,8 @@ async function main(): Promise<void> {
     (await cdp.evaluate<string>(`return await window.__w48[${JSON.stringify(cmd)}](${JSON.stringify(params)});`));
   const pin = await call(`${ID}:pin`, { folder: "repo-empty", state: "show", format: "json" });
   const unpin = await call(`${ID}:unpin`, { folder: "repo-empty", format: "json" });
-  const pj = JSON.parse(pin) as { status?: string }, uj = JSON.parse(unpin) as { status?: string };
-  record("3b pin/unpin laufen", pj.status === "ok" && uj.status === "ok" || (pj.status === "changed" && uj.status === "changed"), `pin=${pin.slice(0, 160)} · unpin=${unpin.slice(0, 160)}`);
+  const pj = JSON.parse(pin) as { ok?: boolean }, uj = JSON.parse(unpin) as { ok?: boolean };
+  record("3b pin/unpin laufen", pj.ok === true && uj.ok === true, `pin=${pin.slice(0, 160)} · unpin=${unpin.slice(0, 160)}`);
 
   const before = await cdp.evaluate<string>(`return JSON.stringify(app.plugins.plugins[${JSON.stringify(ID)}].settings ?? null);`);
   const apply = await call(`${ID}:sync-apply`, { format: "json" });
