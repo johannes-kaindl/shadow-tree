@@ -2,8 +2,8 @@
  * W48-Smoke: Laden (Konsole) und CLI-Vertrag von shadow-tree gegen eine Zweitinstanz (Lauf über `messlauf.sh` mit RUNNER=smoke:w48-cli).
  * Die Handler werden im Renderer beim Neuladen des Plugins über `registerCliHandler` abgegriffen und mit denselben Parametern gerufen wie die CLI.
  */
-import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
-import { attachTo, bereiteInstanzVor } from "../../tools/obsidian-cdp/cdp.js";
+import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
+import { attachTo, bereiteInstanzVor } from "../../../tools/obsidian-cdp/cdp.js";
 
 const ID = "shadow-tree";
 const PUNKTE = [
