@@ -1,10 +1,10 @@
 # AGENTS.md
 
-Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem Repository. Workspace-weite Standards (comply-or-explain): siehe [`../../workspace/_docs/CONVENTIONS.md`](../../workspace/_docs/CONVENTIONS.md) (maintainer-lokal, nicht Teil dieses Repos — ignorieren, falls im Klon nicht vorhanden).
+Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem Repository. Workspace-weite Standards (comply-or-explain): siehe [`../../../workspace/_docs/CONVENTIONS.md`](../../../workspace/_docs/CONVENTIONS.md) (maintainer-lokal, nicht Teil dieses Repos — ignorieren, falls im Klon nicht vorhanden).
 
 **Profil:** `ts-node` · `obsidian-plugin`.
 
-**Stand 2026-12-11: 0.4.0 released (Fachcode im Kit, Floor 1.15.1); die Befehle am Obsidian-CLI (README § „Command line“, Beweis 52/52) sind seit 0.3.0 veröffentlicht, die Einstellungs-Übersicht seit 0.4.0.** GUI-Smoke (Stand 0.2.0): 10/11, G2 Sync-Schreibpfad ohne Sync-Konto nicht anwendbar; Sync-Ausschluss am echten Konto am 2026-10-03 abgenommen. Spec und Plan liegen im Coding-Cockpit (`25_Coding/shadow-tree/_SDD/`, CORE-META-14). Für neue Vorhaben gilt: erst Kit-first-Sondierung (`../AGENTS.md` + `../REGISTRY.md`), dann `superpowers:brainstorming` → Spec → Plan → TDD.
+**Stand 2026-12-11: 0.4.0 released (Fachcode im Kit, Floor 1.15.1); die Befehle am Obsidian-CLI (README § „Command line“, Beweis 52/52) sind seit 0.3.0 veröffentlicht, die Einstellungs-Übersicht seit 0.4.0.** GUI-Smoke (Stand 0.2.0): 10/11, G2 Sync-Schreibpfad ohne Sync-Konto nicht anwendbar; Sync-Ausschluss am echten Konto am 2026-10-03 abgenommen. Spec und Plan liegen im Coding-Cockpit (`25_Coding/obsidian-plugins/shadow-tree/_SDD/`, CORE-META-14). Für neue Vorhaben gilt: erst Kit-first-Sondierung (`../../AGENTS.md` + `../../REGISTRY.md`), dann `superpowers:brainstorming` → Spec → Plan → TDD.
 
 ## Project character
 
@@ -51,7 +51,7 @@ scripts/shots.ts                README-Bilder (Skill readme-shots), Vertrag docs
 - `npm run deploy` — Build + Kopie nach `$OBSIDIAN_PLUGIN_DIR`.
 - `npm run smoke:gui -- --setup` baut den Staging-Vault (`$STAGING_VAULTS_DIR/shadow-tree`), `npm run smoke:gui -- --port 9350` fährt den Smoke gegen die Zweitinstanz (Rezept im Dateikopf).
 - `npm run shots -- --setup` / `npm run shots -- --port 9350 [--only <bild>]` — README-Bilder; `npm run shots:check` prüft Vertrag ↔ Dateien ↔ README.
-- `sh tools/sync-kit.sh [--check]` — Kit-Vendoring aus `../obsidian-kit` und `../../libs/code-kit` (Pins in `tools/kit-sync.json`, auch für `src/vendor/kit-app/`).
+- `sh tools/sync-kit.sh [--check]` — Kit-Vendoring aus `../obsidian-kit` und `../../../libs/code-kit` (Pins in `tools/kit-sync.json`, auch für `src/vendor/kit-app/`).
 
 ## Conventions
 
