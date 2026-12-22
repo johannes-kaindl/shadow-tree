@@ -76,6 +76,8 @@ The plugin adds commands to Obsidian's command line interface. It has to be swit
 | `shadow-tree:reveal` | `state=show` or `state=hide`; without it the switch is flipped; `dry-run` | The session switch of the ribbon icon: show every folder, or hide the listed ones again |
 | `shadow-tree:pin` | `folder=` and `state=show` or `state=hide`; `dry-run` | Pins one folder; says whether it ends up hidden |
 | `shadow-tree:unpin` | `folder=` or `id=`; `dry-run` | Removes the pin of one folder |
+| `shadow-tree:sync-apply` | `overwrite` (required to write), `limit=`, `dry-run` | Brings Obsidian Sync's excluded folders on this device up to date now; without `overwrite` it only lists what would change |
+| `shadow-tree:sync-exclude` | `state=on` or `state=off`; `dry-run` | Sets the switch **Also exclude hidden folders from Obsidian Sync** |
 
 `folder=` is the path of one folder from the vault root (not the root itself). The pin sits on that folder; it sets no pins on subfolders. `dry-run` writes nothing and says what the call would do.
 
@@ -100,7 +102,7 @@ Error: no folder at "nowhere" (not-found) folder= takes the path of a folder fro
 ```
 
 - **What gets written.** No note or attachment is created, changed or deleted, so `paths` is always empty. `reveal` writes nothing to disk and lasts until the plugin is reloaded. `pin` and `unpin` save the plugin's settings (`data.json`) and recompute the view.
-- **Obsidian Sync.** While **Also exclude hidden folders from Obsidian Sync** is on and Sync is available, a change of a pin is followed a few seconds later by an update of Sync's excluded folders on this device; the answer then says `"sync_follows":true`. The switch itself and that update have no command.
+- **Obsidian Sync.** While **Also exclude hidden folders from Obsidian Sync** is on and Sync is available, a change of a pin is followed a few seconds later by an update of Sync's excluded folders on this device; the answer then says `"sync_follows":true`. `sync-apply` does that update at once and replaces the whole list in Sync (your own entries stay in it), which is why it asks for `overwrite`; `sync-exclude` sets the switch and is refused when switching on while Sync cannot be reached.
 - **Pins of folders that no longer exist** are removed with `shadow-tree:unpin id=<path>` (the folder path the pin names) or in the settings. `unpin` takes `folder=` or `id=`, not both.
 
 ## How it works
