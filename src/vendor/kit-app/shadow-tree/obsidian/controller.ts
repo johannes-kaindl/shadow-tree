@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.158.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, TFolder, setIcon, type Plugin } from "obsidian";
 import { t } from "../../../kit/i18n";
 import { debounced, type Debounced } from "../../../kit/debounce";
@@ -71,6 +71,7 @@ export class ShadowTreeController {
   private retryWrite = false;
   private noticed = false;
   private unloaded = false;
+  private settingTab: ShadowTreeSettingTab | null = null;
 
   constructor(readonly plugin: Plugin) {}
 
@@ -109,7 +110,8 @@ export class ShadowTreeController {
       if (!(file instanceof TFolder) || file.isRoot()) return;
       addPinMenuItems(menu, pinOf(this.settings, file.path), (state) => { void this.setPin(file.path, state); });
     }));
-    this.plugin.addSettingTab(new ShadowTreeSettingTab(this.plugin.app, this));
+    this.settingTab = new ShadowTreeSettingTab(this.plugin.app, this);
+    this.plugin.addSettingTab(this.settingTab);
     this.cli = registerShadowTreeCli(this.plugin, this);
 
     // Das Hauptfenster, in dem der Datei-Explorer lebt — nicht activeDocument (Pop-out-Falle, Kit-Modulkopf).
@@ -134,6 +136,14 @@ export class ShadowTreeController {
   async saveSettings(): Promise<void> {
     await this.plugin.saveData(this.settings);
     this.recompute();
+  }
+
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start, ohne zu speichern. */
+  reloadSettings(data: Record<string, unknown>): void {
+    this.settings = loadSettings(data);
+    // Vor der Layout-Bereitschaft rechnet `onLayoutReady` ohnehin.
+    if (this.ready) this.recompute();
+    this.settingTab?.update();
   }
 
   async setPin(path: string, state: PinState | null): Promise<void> {

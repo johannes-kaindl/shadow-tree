@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.158.0, src/apps/shadow-tree/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/shadow-tree/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Shadow Tree als App im Kit: blendet Ordner im Datei-Explorer aus, unter denen keine relevante Datei liegt oder die ein Ignore-Muster trifft.
  *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountShadowTree`) und `styles.css` (Kopie von `SHADOW_TREE_CSS`).
  *  Kein Export über das Haupt-Barrel; vendort wird `src/apps/shadow-tree/` über `tools/kit-sync` nach `src/vendor/kit-app/shadow-tree/`. */
@@ -6,6 +6,7 @@ import type { Plugin } from "obsidian";
 import { initPluginLanguage } from "../../kit-obsidian/plugin-language";
 import { SHADOW_TREE_STRINGS } from "./strings";
 import { ShadowTreeController } from "./obsidian/controller";
+import { watchExternalSettings } from "../../kit-obsidian/external-settings";
 
 export { SHADOW_TREE_STRINGS, SHADOW_TREE_STRINGS_EN, SHADOW_TREE_STRINGS_DE } from "./strings";
 export { ShadowTreeController } from "./obsidian/controller";
@@ -15,7 +16,10 @@ export { ShadowTreeController } from "./obsidian/controller";
 export async function mountShadowTree(plugin: Plugin): Promise<ShadowTreeController> {
   initPluginLanguage({ strings: SHADOW_TREE_STRINGS });
   const controller = new ShadowTreeController(plugin);
+  // Vor dem ersten loadData: Sync vom anderen Gerät neu einlesen (Kit `external-settings`).
+  const external = watchExternalSettings(plugin, () => controller.settings, (data) => { controller.reloadSettings(data); });
   await controller.load();
+  external.ready();
   plugin.register(() => { controller.unload(); });
   return controller;
 }
