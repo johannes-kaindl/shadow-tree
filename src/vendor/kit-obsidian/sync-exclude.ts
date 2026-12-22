@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/obsidian/sync-exclude.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/obsidian/sync-exclude.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Fassade auf die Ausschlussliste des Sync-Core-Plugins. `setIgnoreFolders` ersetzt die GANZE Liste: wer schreibt, plant mit `planSyncExclusions` (`../pure/sync-exclusion-plan`) aus dem eben gelesenen Stand,
 // damit fremde Einträge bleiben. Herkunft: App `shadow-tree` `obsidian/sync-exclude.ts` (gehoben Welle 48, D18).
 import type { App } from "obsidian";

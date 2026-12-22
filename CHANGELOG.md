@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+
+- README documents the sync-apply and sync-exclude CLI actions.
+
+### Changed
+
+- The plugin is built with obsidian-kit 0.161.0 and code-kit 0.131.0.
+
 ## [0.6.0] — 2026-12-17
 
 ### Added

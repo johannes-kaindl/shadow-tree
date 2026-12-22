@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.160.0",
-  "sha": "4e7ead8",
+  "version": "0.161.0",
+  "sha": "4e7e2ea",
   "vendored": "folder-suggest.ts, help-setting.ts, settings_walker.ts, watch-folder.ts, plugin-language.ts, setting-body-host.ts, cli-actions.ts, line-list-setting.ts, device-store.ts, setting-status.ts, settings-overview.ts, status-indicator.ts, sync-exclude.ts, plugin-api.ts, shared-settings.ts, external-settings.ts, folder-hide.ts, sync-exclude.ts, plugin-api.ts, shared-settings.ts",
   "license": "AGPL-3.0-or-later"
 }

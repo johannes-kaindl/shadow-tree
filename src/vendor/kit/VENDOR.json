@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.160.0",
-  "sha": "4e7ead8",
+  "version": "0.161.0",
+  "sha": "4e7e2ea",
   "vendored": "folder-hide.ts, vault-path.ts, sync-exclusion-plan.ts, output-target.ts, shared-settings.ts",
   "code_kit_version": "0.131.0",
   "code_kit_sha": "bd1495a",

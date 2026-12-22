@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/pure/sync-exclusion-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/pure/sync-exclusion-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Plan für die Ausschlussliste von Obsidian Sync: nur die selbst verwalteten Einträge ändern. Kein obsidian-Import. Herkunft: App `shadow-tree` `core/sync-plan.ts` (gehoben Welle 48, D18).
 /** Plant die Sync-Ausschlussliste : Einträge, die der Aufrufer nicht als eigene (`managed`) führt, bleiben immer;
  *  die eigenen werden durch `desired` ersetzt. `managed` im Ergebnis sind nur die Pfade, die der Aufrufer neu beiträgt —
