@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.6.1] — 2026-12-22
+
 ### Documentation
 
 - README documents the sync-apply and sync-exclude CLI actions.
