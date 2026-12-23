@@ -1,3 +1,9 @@
+---
+plugin: shadow-tree
+bereich: how-to
+summary: "Your Obsidian Sync plan has a storage limit for the remote vault, and generated media can fill it quickly."
+---
+
 # Keep Obsidian Sync small
 
 Your Obsidian Sync plan has a storage limit for the remote vault, and generated media can fill it quickly. This page shows where the weight usually sits and which of two levers fits: a file-type switch in Sync itself, or Shadow Tree's folder exclusion. The figures about Sync's own settings come from the [Obsidian Sync help](https://help.obsidian.md/sync/settings); check there if your version looks different.

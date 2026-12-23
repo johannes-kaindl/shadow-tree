@@ -1,3 +1,9 @@
+---
+plugin: shadow-tree
+bereich: tutorial
+summary: "This walk-through takes you from installing Shadow Tree to a vault whose file explorer shows only the folders that hold notes, plus one pin you set yourself."
+---
+
 # Getting started
 
 This walk-through takes you from installing Shadow Tree to a vault whose file explorer shows only the folders that hold notes, plus one pin you set yourself. It takes about five minutes. It assumes a vault with at least one folder that has no notes in it; a folder full of code repositories is the typical case.

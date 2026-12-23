@@ -1,3 +1,9 @@
+---
+plugin: shadow-tree
+bereich: how-to
+summary: "Each entry names the symptom, the cause and what to do."
+---
+
 # Troubleshooting
 
 Each entry names the symptom, the cause and what to do. The first stop is always **Settings → Shadow Tree → Currently hidden**: it lists every hidden folder with its reason (**empty**, **pattern …**, **pinned**).

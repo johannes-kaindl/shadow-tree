@@ -1,3 +1,9 @@
+---
+plugin: shadow-tree
+bereich: reference
+summary: "The Ignore patterns setting takes one rule per line, in the style of a .gitignore."
+---
+
 # Ignore patterns
 
 The **Ignore patterns** setting takes one rule per line, in the style of a `.gitignore`. Rules apply to **folder paths** relative to the vault root; the plugin never hides single files. A folder that matches is hidden even if it contains notes, and everything below it disappears with it. The examples below are the plugin's test cases (`tests/ignore.test.ts`), so this page and the code agree.

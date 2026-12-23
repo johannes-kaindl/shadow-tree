@@ -1,3 +1,9 @@
+---
+plugin: shadow-tree
+bereich: internal
+summary: "Runs with npm run smoke:gui -- --port 9350 against a second Obsidian instance with its own profile (recipe in the header of scripts/gui-smoke.ts; Dach-AGENTS.md § Staging-Vaults)."
+---
+
 # GUI smoke checklist (maintainer material)
 
 Runs with `npm run smoke:gui -- --port 9350` against a second Obsidian instance with its own profile (recipe in the header of `scripts/gui-smoke.ts`; Dach-AGENTS.md § Staging-Vaults). The fixture vault is `fixtures/vault/` and is rebuilt by `npm run smoke:gui -- --setup`.
