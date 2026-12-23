@@ -4,7 +4,7 @@
 
 **Hides empty and irrelevant folders from the file explorer without deleting them: ignore patterns, per-folder pins, optional Sync exclusion.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/shadow-tree?label=release)](https://github.com/johannes-kaindl/shadow-tree/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.15.1%2B%20%C2%B7%20desktop%20%26%20mobile-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/shadow-tree?label=release)](https://github.com/johannes-kaindl/shadow-tree/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.16.2%2B%20%C2%B7%20desktop%20%26%20mobile-7c3aed)
 
 Open a folder full of code repositories as a vault and the file explorer fills up with `node_modules`, build output and folders that never held a note. Shadow Tree filters that view. A folder disappears from the file explorer when nothing below it counts as content (by default Markdown, Canvas and Base files) or when an ignore pattern in `.gitignore` style matches it. Notes inside a folder that a pattern hides do not count for its parents, so a repository whose only Markdown sits in `node_modules` disappears as a whole. Nothing is deleted, moved or renamed: the folders are still there, they are just not drawn. One click on the ribbon icon shows everything again.
 
@@ -27,7 +27,7 @@ Open a folder full of code repositories as a vault and the file explorer fills u
 
 ## Requirements
 
-- **Obsidian 1.15.1+**, desktop and mobile. On iOS older than 16.4 the stylesheet cannot be applied and folders stay visible; the settings tab says so.
+- **Obsidian 1.16.2+**, desktop and mobile. On iOS older than 16.4 the stylesheet cannot be applied and folders stay visible; the settings tab says so.
 - Nothing else. The plugin makes no network requests and reads only your vault's folder tree.
 
 ## Install
@@ -67,7 +67,7 @@ cd shadow-tree && npm install && npm run build
 
 ## Command line
 
-The plugin adds commands to Obsidian's command line interface. It has to be switched on in Obsidian's general settings and exists since Obsidian 1.12.2 (this plugin needs 1.15.1 anyway). Call a command as `obsidian <command>`; it works against the running desktop app and answers in English. In a vault that is not the default one, put `vault=<name>` **in front of** the command, otherwise the answer is `Error: Command … not found`. The exit code of `obsidian` is 0 even when a command fails: read `ok` with `format=json`, or the `Error: …` line in the text form.
+The plugin adds commands to Obsidian's command line interface. It has to be switched on in Obsidian's general settings and exists since Obsidian 1.12.2 (this plugin needs 1.16.2 anyway). Call a command as `obsidian <command>`; it works against the running desktop app and answers in English. In a vault that is not the default one, put `vault=<name>` **in front of** the command, otherwise the answer is `Error: Command … not found`. The exit code of `obsidian` is 0 even when a command fails: read `ok` with `format=json`, or the `Error: …` line in the text form.
 
 | Command | Parameters | What it does |
 |---|---|---|

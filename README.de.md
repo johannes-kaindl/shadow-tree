@@ -4,7 +4,7 @@
 
 **Blendet leere und irrelevante Ordner im Datei-Explorer aus, ohne sie zu löschen: Ignore-Muster, Pins je Ordner, optional Ausschluss aus Obsidian Sync.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/shadow-tree?label=release)](https://github.com/johannes-kaindl/shadow-tree/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.15.1%2B%20%C2%B7%20Desktop%20%26%20Mobil-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/shadow-tree?label=release)](https://github.com/johannes-kaindl/shadow-tree/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.16.2%2B%20%C2%B7%20Desktop%20%26%20Mobil-7c3aed)
 
 Wer ein Verzeichnis voller Code-Repositories als Vault öffnet, sieht im Datei-Explorer `node_modules`, Build-Ausgaben und Ordner, in denen nie eine Notiz lag. Shadow Tree filtert diese Ansicht. Ein Ordner verschwindet aus dem Datei-Explorer, wenn unter ihm nichts als Inhalt zählt (standardmäßig Markdown-, Canvas- und Base-Dateien) oder wenn ein Ausschlussmuster in `.gitignore`-Art auf ihn passt. Notizen in einem Ordner, den ein Muster ausblendet, zählen für seine Elternordner nicht; ein Repository, dessen einziges Markdown in `node_modules` liegt, verschwindet damit ganz. Nichts wird gelöscht, verschoben oder umbenannt: Die Ordner sind noch da, sie werden nur nicht gezeichnet. Ein Klick auf das Symbol in der Seitenleiste zeigt wieder alles.
 
@@ -27,7 +27,7 @@ Wer ein Verzeichnis voller Code-Repositories als Vault öffnet, sieht im Datei-E
 
 ## Voraussetzungen
 
-- **Obsidian 1.15.1+**, Desktop und Mobil. Auf iOS älter als 16.4 kann das Stylesheet nicht angewendet werden, die Ordner bleiben sichtbar; der Einstellungs-Tab sagt das.
+- **Obsidian 1.16.2+**, Desktop und Mobil. Auf iOS älter als 16.4 kann das Stylesheet nicht angewendet werden, die Ordner bleiben sichtbar; der Einstellungs-Tab sagt das.
 - Sonst nichts. Das Plugin macht keine Netzwerkanfragen und liest nur den Ordnerbaum deines Vaults.
 
 ## Installation
@@ -67,7 +67,7 @@ cd shadow-tree && npm install && npm run build
 
 ## Kommandozeile
 
-Das Plugin ergänzt Befehle an Obsidians Kommandozeile (CLI). Sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein und gibt es seit Obsidian 1.12.2 (dieses Plugin braucht ohnehin 1.15.1). Aufruf als `obsidian <befehl>`; der Befehl arbeitet gegen die laufende Desktop-App und antwortet auf Englisch. In einem Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **an erster Stelle** vor dem Befehl, sonst lautet die Antwort `Error: Command … not found`. Der Exit-Code von `obsidian` ist auch bei einem Fehler 0: mit `format=json` zählt `ok`, in der Textform die Zeile `Error: …`.
+Das Plugin ergänzt Befehle an Obsidians Kommandozeile (CLI). Sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein und gibt es seit Obsidian 1.12.2 (dieses Plugin braucht ohnehin 1.16.2). Aufruf als `obsidian <befehl>`; der Befehl arbeitet gegen die laufende Desktop-App und antwortet auf Englisch. In einem Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **an erster Stelle** vor dem Befehl, sonst lautet die Antwort `Error: Command … not found`. Der Exit-Code von `obsidian` ist auch bei einem Fehler 0: mit `format=json` zählt `ok`, in der Textform die Zeile `Error: …`.
 
 | Befehl | Parameter | Wirkung |
 |---|---|---|
