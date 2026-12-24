@@ -11,11 +11,12 @@
  * Der Treiber ändert keine Plugin-Daten: Auslieferungszustand (keine Pins, Standard-Muster). Für
  * `revealed.png` schaltet er den Sitzungsschalter um und danach zurück.
  */
-import { argv, cwd, exit } from "node:process";
+import { argv, cwd, env, exit } from "node:process";
 
 import { Cdp, attachTo, bereiteInstanzVor, openExisting, requireUntil, requireVisible, schliesseEinstellungen } from "../../../tools/obsidian-cdp/cdp.js";
 import { capture, setWindowSize, writeShot, type Rect } from "../../../tools/obsidian-cdp/shot.js";
 import { buildVault, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
+import { baueListingVault, LISTING_VAULT } from "./listing-vault.js";
 
 const PLUGIN_ID = "shadow-tree";
 const REPO_NAME = "shadow-tree";
@@ -66,6 +67,8 @@ async function openSettings(ws: Cdp, port: number): Promise<Cdp> {
 }
 
 function setup(): void {
+  // Die Store-Aufnahmen (`listing.ts`) haben einen eigenen Vault; `messlauf.sh` ruft nur dieses Setup und reicht `VAULT` durch.
+  if (env.VAULT === LISTING_VAULT) { baueListingVault(); return; }
   const vaultDir = stagingVaultDir(REPO_NAME);
   const log = buildVault({ repoRoot: cwd(), vaultDir, fixtureDir: "fixtures/vault", pluginId: PLUGIN_ID });
   console.log(`Vault: ${vaultDir}`);

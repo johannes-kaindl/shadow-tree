@@ -7,6 +7,9 @@ data.json
 .gui-smoke.mjs
 .superpowers/
 .shots.mjs
+.listing.mjs
+# Ausgabe von `npm run listing` (clipwerk holt sie von hier)
+out/
 
 # Die Smoke-Fixture braucht ihre node_modules-Ordner im Git (sie sind der Prüfgegenstand).
 !fixtures/vault/notes/**/node_modules/

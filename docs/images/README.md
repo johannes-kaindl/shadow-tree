@@ -32,3 +32,28 @@ npm run shots:check                              # must report no findings
 ```
 
 The recipe sets the main window to 1200×760 and aborts with a message if the interface language is not English.
+
+## Store listing
+
+The pictures for the Obsidian store and the README clip are composed in clipwerk from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It never touches the images above. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date.
+
+State: default theme in dark. Desktop: a window 800 × 408 with the ribbon and the file explorer (300 px) as the recorded column, the vault name **Home** at the bottom, **Native menus** switched off, three image pixels per CSS pixel. Phone: Obsidian's mobile emulation, 440 × 956, four image pixels per CSS pixel. The emulation is not the device, and hiding has not been checked on a phone; no picture claims a gesture.
+
+The vault is its own throwaway vault, built from `fixture/listing/` (notes plus `beilagen.mjs`, which adds two photos, a PDF and the empty folder `Recipes`). The driver adds the ignore pattern `*backup*`, sets and removes the pin on `Trips/Archive`, and restores the delivery settings at the end. Every state is checked before it is recorded (which rows the tree draws, the pin, the reasons in the list, unchanged files on disk); a run that does not reach it fails and leaves no picture.
+
+| Recording | Must show |
+|---|---|
+| `verstecken/` | Sequence: all folders visible, click on the eye, right-click on `Trips/Archive`, **Shadow Tree: always hide**. |
+| `gruende` | Settings, **Currently hidden**: five folders with the reasons empty, pattern `*backup*` and pinned. |
+| `ergebnis` | The tree with rules and pin: Household, Trips and three notes. |
+| `vorher`, `nachher` | The upper rows with all folders visible and with the rules applied (no pin). |
+| `bedienung` | The folder menu on `Trips/Archive` with both Shadow Tree entries. |
+| `<name>-mobil` | The tree on the phone, whole screen; folders collapsed for `vorher` and `nachher`. |
+| `pins-mobil` | Settings on the phone: **Pinned folders** with the pin and the **Add** row. |
+| `gruende-mobil` | The **Currently hidden** list on the phone. |
+
+```bash
+export VAULT=Home                                   # messlauf.sh opens $STAGING_VAULTS_DIR/$VAULT
+npm run build && npm run shots -- --setup           # builds the listing vault while VAULT=Home
+npm run listing -- --port <port>                    # everything; --only verstecken,gruende for a selection
+```
