@@ -58,6 +58,13 @@ const AUGE = `.side-dock-ribbon-action[aria-label^="Shadow Tree"]`;
 const STELLE = ".nav-folder-title-content";
 const PLUGIN = `app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]`;
 
+/** Selektoren am App-Code von Obsidian 1.16.2 geprüft: das linke Ribbon und die linke Seitenleiste heißen `mod-primary…`. */
+const RIBBON = ".workspace-ribbon.mod-primary";
+const SPLIT = ".workspace-split.mod-left-split";
+const FUSS = ".workspace-sidedock-vault-profile";
+/** Kopf für Ausdrücke im Renderer: `muss(selektor, was)` liefert das Element oder bricht mit einem Satz ab, der sagt, was fehlt. */
+const MUSS = `const muss = (sel, was) => { const e = document.querySelector(sel); if (!e) throw new Error(was + " fehlt (" + sel + ")"); return e; };`;
+
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const q = (s: unknown): string => JSON.stringify(s);
 /** Node-seitig warten, bis `pruefe` einen Wert liefert; `null` nach Ablauf der Frist. */
@@ -118,13 +125,15 @@ async function menueZu(cdp: Cdp): Promise<void> {
 async function zustand(cdp: Cdp, o: { alles: boolean; pin: boolean; offen: boolean; soll: string[] }): Promise<void> {
   await menueZu(cdp);
   await cdp.evaluate(`
-    const c = ${PLUGIN}.controller;
+    const c = ${PLUGIN}?.controller;
+    if (!c) throw new Error("Plugin shadow-tree ist nicht geladen");
     c.settings.ignorePatterns = ${q(MUSTER)};
     await c.saveSettings();
     await c.setPin(${q(PIN)}, ${o.pin ? q("hide") : "null"});
     if (c.revealed !== ${String(o.alles)}) c.toggleReveal();
     app.workspace.leftSplit.expand();
     const leaf = app.workspace.getLeavesOfType("file-explorer")[0];
+    if (!leaf) throw new Error("Datei-Explorer fehlt (Kern-Plugin file-explorer aus?)");
     await app.workspace.revealLeaf(leaf);
     await new Promise((r) => setTimeout(r, 400));
     for (const [path, item] of Object.entries(leaf.view.fileItems)) {
@@ -151,10 +160,12 @@ async function desktopBereit(cdp: Cdp): Promise<void> {
     }
     app.workspace.leftSplit.expand();
     await new Promise((r) => setTimeout(r, 400));
-    const ribbon = document.querySelector(".workspace-ribbon.mod-left").getBoundingClientRect().width;
+    ${MUSS}
+    const ribbon = muss(${q(RIBBON)}, "Das linke Ribbon").getBoundingClientRect().width;
+    if (!(ribbon > 0)) throw new Error("Das linke Ribbon ist ausgeblendet (Breite 0)");
     app.workspace.leftSplit.setSize(${SPALTE} - ribbon);
     await new Promise((r) => setTimeout(r, 600));
-    return { w: innerWidth, h: innerHeight, spalte: document.querySelector(".workspace-split.mod-left-split").getBoundingClientRect().right };
+    return { w: innerWidth, h: innerHeight, spalte: muss(${q(SPLIT)}, "Die linke Seitenleiste").getBoundingClientRect().right };
   `);
   if (Math.abs(ist.h - HOEHE) > 1 || Math.abs(ist.spalte - SPALTE) > 2) throw new Error(`Fenster ${ist.w} × ${ist.h}, Spalte ${ist.spalte} statt Höhe ${HOEHE} und Spalte ${SPALTE}`);
 }
@@ -162,9 +173,12 @@ async function desktopBereit(cdp: Cdp): Promise<void> {
 /** Alle Zeilen liegen über der Fußzeile, die Fußzeile mit dem Vault-Namen liegt im Fenster. */
 async function fussImBild(cdp: Cdp): Promise<void> {
   const l = await cdp.evaluate<{ letzte: number; fuss: number; unten: number; name: string }>(`
-    const f = document.querySelector(".workspace-sidedock-vault-profile").getBoundingClientRect();
+    ${MUSS}
+    const profil = muss(${q(FUSS)}, "Die Fußzeile mit dem Vault-Namen");
+    const f = profil.getBoundingClientRect();
     const z = [...document.querySelectorAll(${q(ZEILEN)})].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 1);
-    return { letzte: Math.max(...z.map((r) => r.bottom)), fuss: f.top, unten: f.bottom, name: document.querySelector(".workspace-sidedock-vault-profile").textContent };
+    if (z.length === 0) throw new Error("Im Datei-Explorer ist keine Zeile sichtbar");
+    return { letzte: Math.max(...z.map((r) => r.bottom)), fuss: f.top, unten: f.bottom, name: profil.textContent };
   `);
   if (l.letzte > l.fuss + 1 || l.unten > HOEHE + 1 || !l.name.includes(LISTING_VAULT)) throw new Error(`Zeilen oder Fußzeile passen nicht: ${q(l)}`);
 }
@@ -175,7 +189,9 @@ const GANZ: Rect = { x: 0, y: 0, width: SPALTE, height: HOEHE };
 async function zeilenAusschnitt(cdp: Cdp): Promise<Rect> {
   const m = await cdp.evaluate<{ x: number; y: number; h: number }>(`
     const z = [...document.querySelectorAll(${q(ZEILEN)})].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 1);
-    return { x: document.querySelector(".workspace-split.mod-left-split").getBoundingClientRect().x, y: z[0].top, h: z[1].top - z[0].top };
+    ${MUSS}
+    if (z.length < 2) throw new Error("Im Datei-Explorer sind weniger als zwei Zeilen sichtbar");
+    return { x: muss(${q(SPLIT)}, "Die linke Seitenleiste").getBoundingClientRect().x, y: z[0].top, h: z[1].top - z[0].top };
   `);
   const n = Math.min(6, Math.floor((253 * 0.638 + 3) / m.h));
   const hoehe = n * m.h;
@@ -236,7 +252,8 @@ async function listeSchmal(sicht: Cdp): Promise<number> {
   const breite = await sicht.evaluate<number>(`
     const win = window.require("electron").remote.getCurrentWindow();
     win.setMinimumSize(200, 200);
-    const messen = () => document.querySelector(".sht-hidden-list").getBoundingClientRect().width;
+    ${MUSS}
+    const messen = () => muss(".sht-hidden-list", "Die Liste „Currently hidden“").getBoundingClientRect().width;
     win.setSize(900, 800);
     await new Promise((r) => setTimeout(r, 700));
     for (let i = 0; i < 8; i++) {
@@ -254,7 +271,8 @@ async function listeSchmal(sicht: Cdp): Promise<number> {
 
 /** Zum Abschnitt mit `selektor` rollen und warten, bis er steht. */
 const zeigeAbschnitt = (sicht: Cdp, selektor: string, abstand: number): Promise<unknown> => sicht.evaluate(`
-  const e = document.querySelector(${q(selektor)});
+  ${MUSS}
+  const e = muss(${q(selektor)}, "Der Abschnitt in den Einstellungen");
   e.scrollIntoView({ block: "start", behavior: "instant" });
   let p = e.parentElement;
   while (p && !(p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
@@ -336,7 +354,8 @@ async function ausEinstellungen(cdp: Cdp, name: string, herkunft: Herkunft): Pro
         if (name === "pins-mobil") {
           await zeigeAbschnitt(sicht, ".sht-desc", 90);
           const ok = await sicht.evaluate<boolean>(`
-            const host = document.querySelector(".sht-desc").parentElement;
+            ${MUSS}
+            const host = muss(".sht-desc", "Der Abschnitt „Pinned folders“").parentElement;
             const knopf = [...host.querySelectorAll("button")].find((b) => b.textContent === "Add")?.getBoundingClientRect();
             return host.textContent.includes(${q(PIN)}) && !!knopf && knopf.bottom < innerHeight && knopf.top > 0;
           `);
