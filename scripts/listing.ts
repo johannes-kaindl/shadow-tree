@@ -189,6 +189,9 @@ const GANZ: Rect = { x: 0, y: 0, width: SPALTE, height: HOEHE };
 
 /** Luft zwischen dem rechtesten Zeichen und dem Bildrand, CSS-Pixel. */
 const LUFT = 8;
+/** Das Menü hat einen eigenen Rahmen: ihm genügt weniger. Der Rechtsklick sitzt `MENUE_DX` rechts vom Zeilenanfang. */
+const MENUE_LUFT = 2;
+const MENUE_DX = 14;
 
 /**
  * Jedes Ziel, das senkrecht im Ausschnitt liegt, steht rechts mit `LUFT` darin und im Fenster, ist nicht mit Auslassung gekürzt und
@@ -203,11 +206,13 @@ async function rechtsFrei(cdp: Cdp, selektor: string, box: Rect): Promise<void> 
         const t = document.createRange(); t.selectNodeContents(el); r = t.getBoundingClientRect();
       }
       const y = r.top + r.height / 2;
-      if (r.height <= 1 || y < ${box.y} || y > ${box.y + box.height}) continue;
+      if (el.classList.contains("is-measuring") || r.height <= 1 || y < ${box.y} || y > ${box.y + box.height}) continue;
       n++;
       const name = (el.textContent.trim() || el.getAttribute("aria-label") || el.tagName).slice(0, 40);
       if (r.right > ${box.x + box.width - LUFT} + 0.5 || r.right > innerWidth) { fehler.push(name + ": rechter Rand " + Math.round(r.right) + ", Bild endet bei " + Math.round(${box.x + box.width}) + ", Fenster bei " + innerWidth); continue; }
-      if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) { fehler.push(name + ": gekürzt"); continue; }
+      // Obsidian misst die natürliche Breite eines Auswahlfelds an einem unsichtbaren Zwilling (\`select.is-measuring\`).
+      const mass = el.tagName === "SELECT" ? el.parentElement.querySelector("select.is-measuring") : null;
+      if ((mass && mass.offsetWidth > el.offsetWidth + 1) || (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1)) { fehler.push(name + ": gekürzt"); continue; }
       const oben = document.elementFromPoint(r.right - 2, y);
       if (!oben || !(oben === el || el.contains(oben) || oben === el.closest(".tree-item-self, .menu-item, .sht-hidden-row"))) fehler.push(name + ": rechtes Ende ist abgeschnitten oder verdeckt");
     }
@@ -261,14 +266,14 @@ async function menueAufArchiv(cdp: Cdp): Promise<void> {
   const r = await rechteck(cdp, `document.querySelector('.nav-folder-title[data-path=${q(PIN)}]')`);
   if (!r) throw new Error("Zeile Archive fehlt");
   // Links in der Zeile, damit das Menü innerhalb der Spalte aufgeht.
-  await klick(cdp, r.x + 24, r.y + r.height / 2, "right");
+  await klick(cdp, r.x + MENUE_DX, r.y + r.height / 2, "right");
   const lage = await warte(() => cdp.evaluate<{ titel: string[]; r: number; o: number; u: number } | null>(`
     const m = document.querySelector(".menu"); if (!m) return null; const b = m.getBoundingClientRect();
     return { titel: [...m.querySelectorAll(".menu-item-title")].map((e) => e.textContent), r: b.right, o: b.top, u: b.bottom };
   `), 4000);
   if (!lage) throw new Error("Rechtsklick auf Archive öffnet kein Menü (nativeMenus?)");
   for (const t of ["Shadow Tree: always show", "Shadow Tree: always hide"]) if (!lage.titel.includes(t)) throw new Error(`Menü ohne „${t}“: ${q(lage.titel)}`);
-  if (lage.r > SPALTE - LUFT || lage.o < 0 || lage.u > HOEHE) throw new Error(`Menü ragt aus dem Bild: ${q(lage)}`);
+  if (lage.r > SPALTE - MENUE_LUFT || lage.o < 0 || lage.u > HOEHE) throw new Error(`Menü ragt aus dem Bild: ${q(lage)}`);
   await sleep(400);
 }
 
@@ -417,9 +422,46 @@ const MOBIL: Motiv<Cdp>[] = [
   mobilMotiv("nachher-mobil", { ...NACHHER, offen: false, soll: ZU.regeln }),
 ];
 
-const NAMEN = [SEQUENZ, "gruende", ...DESKTOP.map((m) => m.name), ...MOBIL.map((m) => m.name), "pins-mobil", "gruende-mobil"];
+const NAMEN = [SEQUENZ, "gruende", ...DESKTOP.map((m) => m.name), ...MOBIL.map((m) => m.name), "pins-mobil", "regeln-mobil", "gruende-mobil"];
 
-/** `gruende`, `pins-mobil`, `gruende-mobil`: erst den Stand im Hauptfenster, dann das Bild aus den Einstellungen. */
+/** Nur die Zeile des Pins: ohne den Erklärsatz darüber und ohne „Add“, deren Auswahlfeld am Telefon „Always sho“ zeigt. */
+async function pinZeile(sicht: Cdp): Promise<Rect> {
+  await zeigeAbschnitt(sicht, ".sht-desc", 90);
+  await stehtStill(sicht, ".sht-desc");
+  const m = await sicht.evaluate<{ o: number; h: number; davor: number; danach: number }>(`
+    ${MUSS}
+    const host = muss(".sht-desc", "Der Abschnitt „Pinned folders“").parentElement;
+    const zeilen = [...host.querySelectorAll(".setting-item")];
+    const i = zeilen.findIndex((z) => z.querySelector(".setting-item-name")?.textContent === ${q(PIN)});
+    if (i < 0 || !zeilen[i + 1]) throw new Error("Zeile des Pins oder die Zeile darunter fehlt");
+    zeilen[i].setAttribute("data-listing-pin", "");
+    const r = zeilen[i].getBoundingClientRect();
+    return { o: r.top, h: r.height, davor: muss(".sht-desc", "Der Erklärsatz").getBoundingClientRect().bottom, danach: zeilen[i + 1].getBoundingClientRect().top };
+  `);
+  const box: Rect = { x: 0, y: m.o, width: TELEFON.width, height: m.h };
+  if (m.davor > box.y + 0.5 || m.danach < box.y + box.height - 0.5 || box.y < 0 || box.y + box.height > TELEFON.height) throw new Error(`Ausschnitt trifft Nachbarzeilen oder liegt nicht im Bild: ${q({ box, m })}`);
+  await rechtsFrei(sicht, "[data-listing-pin] :is(.setting-item-name, select, .extra-setting-button)", box);
+  return box;
+}
+
+/** Ganzer Telefonschirm mit den Regeln: das Feld „Ignore patterns“ samt `*backup*` in dem Teil, den das Hochbild zeigt. */
+async function regelFeld(sicht: Cdp): Promise<Rect> {
+  const feld = ".okit-line-list-textarea";
+  await zeigeAbschnitt(sicht, feld, 360);
+  await stehtStill(sicht, feld);
+  const m = await sicht.evaluate<{ o: number; u: number; ganz: boolean; wert: string }>(`
+    ${MUSS}
+    const e = muss(${q(feld)}, "Das Feld „Ignore patterns“");
+    const r = e.getBoundingClientRect();
+    return { o: r.top, u: r.bottom, ganz: e.scrollHeight <= e.clientHeight + 1, wert: e.value };
+  `);
+  // Das Telefon im Hochbild zeigt die oberen 620 der 956 Punkte.
+  if (m.wert !== MUSTER || !m.ganz || m.o < 120 || m.u > 620) throw new Error(`Feld „Ignore patterns“ nicht ganz im sichtbaren Teil: ${q(m)}`);
+  await rechtsFrei(sicht, feld, TELEFON);
+  return TELEFON;
+}
+
+/** `gruende`, `pins-mobil`, `regeln-mobil`, `gruende-mobil`: erst den Stand im Hauptfenster, dann das Bild aus den Einstellungen. */
 async function ausEinstellungen(cdp: Cdp, name: string, herkunft: Herkunft): Promise<string> {
   const mobil = name.endsWith("-mobil");
   await zustand(cdp, mobil ? { ...BAUM, offen: false, soll: ZU.regeln } : BAUM);
@@ -427,22 +469,11 @@ async function ausEinstellungen(cdp: Cdp, name: string, herkunft: Herkunft): Pro
   try {
     const motiv: Motiv<Cdp> = {
       name, mobil,
-      hauptstelle: name === "pins-mobil" ? ".sht-desc" : ".sht-hidden-path",
+      hauptstelle: name === "pins-mobil" ? ".sht-desc ~ .setting-item .setting-item-name" : name === "regeln-mobil" ? ".okit-line-list-textarea" : ".sht-hidden-path",
       async run(sicht) {
         await requireVisible(sicht).catch(() => undefined);
-        if (name === "pins-mobil") {
-          await zeigeAbschnitt(sicht, ".sht-desc", 90);
-          const ok = await sicht.evaluate<boolean>(`
-            ${MUSS}
-            const host = muss(".sht-desc", "Der Abschnitt „Pinned folders“").parentElement;
-            const knopf = [...host.querySelectorAll("button")].find((b) => b.textContent === "Add")?.getBoundingClientRect();
-            return host.textContent.includes(${q(PIN)}) && !!knopf && knopf.bottom < innerHeight && knopf.top > 0;
-          `);
-          if (!ok) throw new Error("Abschnitt „Pinned folders“ mit Pin und Add-Knopf ist nicht im Bild");
-          await stehtStill(sicht, ".sht-desc");
-          await rechtsFrei(sicht, [".sht-desc", ".sht-desc ~ .setting-item .setting-item-name", ".sht-desc ~ .setting-item :is(select, input, button, .extra-setting-button)"].join(", "), TELEFON);
-          return TELEFON;
-        }
+        if (name === "pins-mobil") return pinZeile(sicht);
+        if (name === "regeln-mobil") return regelFeld(sicht);
         await gruendeStehen(sicht);
         if (mobil) {
           await zeigeAbschnitt(sicht, ".sht-hidden-list", 140);
@@ -520,13 +551,13 @@ async function sequenz(cdp: Cdp, herkunft: Herkunft): Promise<string> {
     {
       key: "Menu", kind: "key", target: "archive", halt: 0.8,
       aktion: async () => {
-        await ziel("Menu", `document.querySelector('.nav-folder-title[data-path=${q(PIN)}]')`, { button: "right", dx: 24 });
+        await ziel("Menu", `document.querySelector('.nav-folder-title[data-path=${q(PIN)}]')`, { button: "right", dx: MENUE_DX });
         const offen = await warte(() => cdp.evaluate<boolean>(`return !!(${eintrag("Shadow Tree: always hide")});`), 4000);
         if (!offen) throw new Error("Rechtsklick auf Archive öffnet kein Menü mit „always hide“");
         await zeigerWeg(cdp);
         await sleep(400);
         const r = await rechteck(cdp, `document.querySelector(".menu")`);
-        if (!r || r.x + r.width > SPALTE - LUFT || r.y < 0 || r.y + r.height > HOEHE) throw new Error(`Menü ragt aus dem Bild: ${q(r)}`);
+        if (!r || r.x + r.width > SPALTE - MENUE_LUFT || r.y < 0 || r.y + r.height > HOEHE) throw new Error(`Menü ragt aus dem Bild: ${q(r)}`);
       },
     },
     {
@@ -595,7 +626,7 @@ async function main(): Promise<void> {
         }
         let bild: string;
         if (name === SEQUENZ) bild = await sequenz(cdp, herkunft);
-        else if (name === "gruende" || name === "pins-mobil" || name === "gruende-mobil") bild = await ausEinstellungen(cdp, name, herkunft);
+        else if (name === "gruende" || name === "pins-mobil" || name === "regeln-mobil" || name === "gruende-mobil") bild = await ausEinstellungen(cdp, name, herkunft);
         else bild = await nimmMotiv(cdp, [...DESKTOP, ...MOBIL].find((m) => m.name === name) as Motiv<Cdp>, { outDir: OUT_DIR, dichte: name.endsWith("-mobil") ? 4 : DICHTE, herkunft });
         if (q(bestand(vault)) !== vorher) { alteWeg(name); throw new Error("der Dateibestand des Vaults hat sich geändert"); }
         console.log(`  ✓ ${bild}`);
