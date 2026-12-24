@@ -231,7 +231,7 @@ async function gruendeStehen(sicht: Cdp): Promise<void> {
   if (q(ist) !== q(GRUENDE)) throw new Error(`Liste „Currently hidden“: ${q(ist)} statt ${q(GRUENDE)}`);
 }
 
-/** Das Einstellungsfenster so schmal ziehen, dass die Liste rund 300 CSS-Pixel misst (Kasten 652 × 680 bei dreifacher Dichte: höchstens 325). */
+/** Das Einstellungsfenster so schmal ziehen, dass die Liste rund 270 CSS-Pixel misst: Ausschnitt = Liste + 24, bei 12-px-Schrift und Kasten 652 × 680 höchstens 300 CSS-Pixel. */
 async function listeSchmal(sicht: Cdp): Promise<number> {
   const breite = await sicht.evaluate<number>(`
     const win = window.require("electron").remote.getCurrentWindow();
@@ -240,7 +240,7 @@ async function listeSchmal(sicht: Cdp): Promise<number> {
     win.setSize(900, 800);
     await new Promise((r) => setTimeout(r, 700));
     for (let i = 0; i < 8; i++) {
-      const d = 290 - messen();
+      const d = 268 - messen();
       if (Math.abs(d) < 6) break;
       const [w, h] = win.getSize();
       win.setSize(Math.round(w + d), h);
@@ -248,7 +248,7 @@ async function listeSchmal(sicht: Cdp): Promise<number> {
     }
     return messen();
   `);
-  if (breite > 310 || breite < 220) throw new Error(`Liste „Currently hidden“ ist ${Math.round(breite)} px breit, gebraucht 220 bis 310 (Ersatz für Bild 4: drei Textkacheln)`);
+  if (breite > 276 || breite < 220) throw new Error(`Liste „Currently hidden“ ist ${Math.round(breite)} px breit, gebraucht 220 bis 276 (Ersatz für Bild 4: drei Textkacheln)`);
   return breite;
 }
 
