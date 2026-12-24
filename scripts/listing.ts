@@ -248,7 +248,10 @@ function randLeer(png: Buffer, dichte: number): void {
   if (belegt > 0) throw new Error(`rechter Rand im Bild: ${belegt} Bildzeilen haben in den letzten ${LUFT} CSS-Pixeln Inhalt`);
 }
 
-/** Oberer Ausschnitt des Baums für Vorher/Nachher (Kasten 508 × 324): ganze Zeilen, Breite höchstens 253 CSS-Pixel. */
+/**
+ * Oberer Ausschnitt des Baums für Vorher/Nachher (Kasten 508 × 324): ganze Zeilen, Breite höchstens 253 CSS-Pixel.
+ * Über der ersten Zeile bleiben `KOPF` Pixel leer, dort liegen im Store die Schilder „Before“ und „After“.
+ */
 async function zeilenAusschnitt(cdp: Cdp): Promise<Rect> {
   const m = await cdp.evaluate<{ x: number; y: number; h: number }>(`
     const z = [...document.querySelectorAll(${q(ZEILEN)})].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 1);
@@ -256,10 +259,11 @@ async function zeilenAusschnitt(cdp: Cdp): Promise<Rect> {
     if (z.length < 2) throw new Error("Im Datei-Explorer sind weniger als zwei Zeilen sichtbar");
     return { x: muss(${q(SPLIT)}, "Die linke Seitenleiste").getBoundingClientRect().x, y: z[0].top, h: z[1].top - z[0].top };
   `);
-  const n = Math.min(6, Math.floor((253 * 0.638 + 3) / m.h));
-  const hoehe = n * m.h;
-  const breite = Math.min(253, Math.round(hoehe / 0.638));
-  return { x: m.x, y: m.y - 1, width: breite, height: hoehe };
+  const KOPF = 14;
+  const n = Math.min(6, Math.floor((253 * 0.638 + 3 - KOPF) / m.h));
+  const hoehe = KOPF + n * m.h;
+  const breite = Math.min(253, Math.floor(hoehe / 0.638));
+  return { x: m.x, y: m.y - KOPF, width: breite, height: hoehe };
 }
 
 async function menueAufArchiv(cdp: Cdp): Promise<void> {
