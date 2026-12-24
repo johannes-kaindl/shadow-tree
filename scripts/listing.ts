@@ -39,6 +39,8 @@ const TELEFON: Rect = { x: 0, y: 0, width: 440, height: 956 };
 const SEQUENZ = "verstecken";
 
 const MUSTER = "node_modules\ndist\nbuild\ncoverage\n__pycache__\n*backup*";
+/** Nur für `regeln-mobil`: Muster, wie sie jemand im Alltag einträgt. `*backup*` blendet dieselben Ordner aus wie `MUSTER`. */
+const MUSTER_ALLTAG = "*backup*\nTemplates\nExports";
 const PIN = "Trips/Archive";
 const NOTIZ = { chore: "Household/Chore plan.md", japan: "Trips/Japan trip.md", gift: "Buy gift for Robin.md" };
 /** Sichtbare Zeilen je Stand, in Explorer-Reihenfolge. `offen`: Household und Trips aufgeklappt. */
@@ -124,12 +126,12 @@ async function menueZu(cdp: Cdp): Promise<void> {
 }
 
 /** Muster, Pin und Sitzungsschalter herstellen und die Ordner auf- oder zuklappen; prüft danach die sichtbaren Zeilen. */
-async function zustand(cdp: Cdp, o: { alles: boolean; pin: boolean; offen: boolean; soll: string[] }): Promise<void> {
+async function zustand(cdp: Cdp, o: { alles: boolean; pin: boolean; offen: boolean; soll: string[]; muster?: string }): Promise<void> {
   await menueZu(cdp);
   await cdp.evaluate(`
     const c = ${PLUGIN}?.controller;
     if (!c) throw new Error("Plugin shadow-tree ist nicht geladen");
-    c.settings.ignorePatterns = ${q(MUSTER)};
+    c.settings.ignorePatterns = ${q(o.muster ?? MUSTER)};
     await c.saveSettings();
     await c.setPin(${q(PIN)}, ${o.pin ? q("hide") : "null"});
     if (c.revealed !== ${String(o.alles)}) c.toggleReveal();
@@ -460,7 +462,7 @@ async function regelFeld(sicht: Cdp): Promise<Rect> {
     return { o: r.top, u: r.bottom, ganz: e.scrollHeight <= e.clientHeight + 1, wert: e.value };
   `);
   // Das Telefon im Hochbild zeigt die oberen 620 der 956 Punkte.
-  if (m.wert !== MUSTER || !m.ganz || m.o < 120 || m.u > 620) throw new Error(`Feld „Ignore patterns“ nicht ganz im sichtbaren Teil: ${q(m)}`);
+  if (m.wert !== MUSTER_ALLTAG || !m.ganz || m.o < 120 || m.u > 620) throw new Error(`Feld „Ignore patterns“ nicht ganz im sichtbaren Teil: ${q(m)}`);
   await rechtsFrei(sicht, feld, TELEFON);
   return TELEFON;
 }
@@ -468,7 +470,8 @@ async function regelFeld(sicht: Cdp): Promise<Rect> {
 /** `gruende`, `pins-mobil`, `regeln-mobil`, `gruende-mobil`: erst den Stand im Hauptfenster, dann das Bild aus den Einstellungen. */
 async function ausEinstellungen(cdp: Cdp, name: string, herkunft: Herkunft): Promise<string> {
   const mobil = name.endsWith("-mobil");
-  await zustand(cdp, mobil ? { ...BAUM, offen: false, soll: ZU.regeln } : BAUM);
+  const muster = name === "regeln-mobil" ? MUSTER_ALLTAG : MUSTER;
+  await zustand(cdp, mobil ? { ...BAUM, offen: false, soll: ZU.regeln, muster } : BAUM);
   const e = await einstellungen(cdp);
   try {
     const motiv: Motiv<Cdp> = {
@@ -529,6 +532,8 @@ async function ausEinstellungen(cdp: Cdp, name: string, herkunft: Herkunft): Pro
     throw f;
   } finally {
     await e.schliessen();
+    // Die übrigen Motive zeigen wieder die volle Liste.
+    if (muster !== MUSTER) await zustand(cdp, { ...BAUM, offen: false, soll: ZU.regeln });
   }
 }
 

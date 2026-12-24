@@ -50,7 +50,7 @@ The vault is its own throwaway vault, built from `fixture/listing/` (notes plus 
 | `bedienung` | The folder menu on `Trips/Archive` with both Shadow Tree entries. |
 | `<name>-mobil` | The tree on the phone, whole screen; folders collapsed for `vorher` and `nachher`. |
 | `pins-mobil` | Settings on the phone: only the pin row (`Trips/Archive`, **Always hide**). |
-| `regeln-mobil` | Settings on the phone: the rules with the **Ignore patterns** field. |
+| `regeln-mobil` | Settings on the phone: the rules with the **Ignore patterns** field (`*backup*`, `Templates`, `Exports` for this picture only). |
 | `gruende-mobil` | The **Currently hidden** list on the phone. |
 
 ```bash
