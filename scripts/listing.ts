@@ -484,7 +484,7 @@ async function ausEinstellungen(cdp: Cdp, name: string, herkunft: Herkunft): Pro
           return TELEFON;
         }
         await fensterSchmal(sicht);
-        await zeigeAbschnitt(sicht, ".sht-hidden-list", 110);
+        await zeigeAbschnitt(sicht, ".sht-hidden-list", 150);
         await stehtStill(sicht, ".sht-hidden-list");
         // Erst jetzt messen: der Ausschnitt folgt der Liste, wie sie im Fenster steht.
         const l = await rechteck(sicht, `document.querySelector(".sht-hidden-list")`);
@@ -495,7 +495,14 @@ async function ausEinstellungen(cdp: Cdp, name: string, herkunft: Herkunft): Pro
         console.log(`      · Einstellungen ${fenster.w} × ${fenster.h}, Liste ${q(l)}`);
         // Bild 4 (Kasten 652 × 680) verlangt bei 13-px-Schrift höchstens 325 CSS-Pixel Breite.
         if (w > 325) throw new Error(`Die Liste ist ${Math.round(l.width)} px breit, für 26 px im Bild höchstens 301 (Ersatz für Bild 4: drei Textkacheln Empty, Pattern, Pinned)`);
-        const box = await inZeilenluecke(sicht, { x: l.x - 12, y: Math.max(0, l.y - 80), width: w, height: h });
+        // Das Bild endet über der Überschrift des nächsten Abschnitts: sein Kasten im Store ist so hoch wie das Bild selbst.
+        const ende = await sicht.evaluate<number>(`
+          const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), r = document.createRange();
+          for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent.trim() === "Obsidian Sync") { r.selectNodeContents(n); const b = r.getBoundingClientRect(); if (b.height > 1 && b.top > ${l.y}) return b.top; }
+          throw new Error("Die Überschrift „Obsidian Sync“ unter der Liste fehlt");
+        `);
+        const box = await inZeilenluecke(sicht, { x: l.x - 12, y: Math.max(0, Math.min(l.y - 80, ende - 6 - h)), width: w, height: h });
+        if (box.y + box.height > ende) throw new Error(`Der Ausschnitt reicht bis in „Obsidian Sync“: ${q({ box, ende, liste: l })}`);
         if (box.x < 0 || box.x + box.width > fenster.w || box.y > l.y || box.y + box.height < l.y + l.height || box.y + box.height > fenster.h) throw new Error(`Liste passt nicht in den Ausschnitt: ${q({ box, liste: l, fenster })}`);
         await rechtsFrei(sicht, ".sht-hidden-path, .sht-hidden-reason", box);
         return box;
