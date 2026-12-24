@@ -39,7 +39,7 @@ The pictures for the Obsidian store and the README clip are composed in clipwerk
 
 State: default theme in dark. Desktop: a window 800 × 408 with the ribbon and the file explorer (300 px) as the recorded column, the vault name **Home** at the bottom, **Native menus** switched off, three image pixels per CSS pixel. Phone: Obsidian's mobile emulation, 440 × 956, four image pixels per CSS pixel. The emulation is not the device, and hiding has not been checked on a phone; no picture claims a gesture.
 
-The vault is its own throwaway vault, built from `fixture/listing/` (notes plus `beilagen.mjs`, which adds two photos, a PDF and the empty folder `Recipes`). The driver adds the ignore pattern `*backup*`, sets and removes the pin on `Trips/Archive`, and restores the delivery settings at the end. Every state is checked before it is recorded (which rows the tree draws, the pin, the reasons in the list, unchanged files on disk); a run that does not reach it fails and leaves no picture.
+The vault is its own throwaway vault, built from `fixture/listing/` (notes plus `beilagen.mjs`, which adds two photos, a PDF and the empty folder `Recipes`). The driver adds the ignore pattern `*backup*`, sets and removes the pin on `Trips/Archive`, and restores the delivery settings at the end. Every state is checked before it is recorded (which rows the tree draws, the pin, the reasons in the list, unchanged files on disk); a run that does not reach it fails and leaves no picture. Every name, reason and control must also end at least 8 px inside the right edge of its picture, uncut and uncovered; `gruende` is checked in the finished image as well. The settings window is recorded at Obsidian's own minimum width of 600 px.
 
 | Recording | Must show |
 |---|---|

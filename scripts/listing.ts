@@ -12,10 +12,12 @@
  *
  * Jeder Stand wird vor dem Bild geprüft (sichtbare Zeilen, Pin, Gründe, Dateibestand); passt er nicht, entsteht kein Bild.
  */
+import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, env, exit } from "node:process";
+import { inflateSync } from "node:zlib";
 
 import { type Cdp, attachTo, bereiteInstanzVor, oeffnePluginEinstellungen, requireVisible, schliesseEinstellungen } from "../../../tools/obsidian-cdp/cdp.js";
 import { mobilAus, mobilEin } from "../../../tools/obsidian-cdp/chat-layout.js";
@@ -185,6 +187,62 @@ async function fussImBild(cdp: Cdp): Promise<void> {
 
 const GANZ: Rect = { x: 0, y: 0, width: SPALTE, height: HOEHE };
 
+/** Luft zwischen dem rechtesten Zeichen und dem Bildrand, CSS-Pixel. */
+const LUFT = 8;
+
+/**
+ * Jedes Ziel, das senkrecht im Ausschnitt liegt, steht rechts mit `LUFT` darin und im Fenster, ist nicht mit Auslassung gekürzt und
+ * an seinem rechten Ende auch wirklich zu sehen (nicht von einem Vorfahren abgeschnitten oder verdeckt).
+ */
+async function rechtsFrei(cdp: Cdp, selektor: string, box: Rect): Promise<void> {
+  const l = await cdp.evaluate<{ n: number; fehler: string[] }>(`
+    const fehler = []; let n = 0;
+    for (const el of document.querySelectorAll(${q(selektor)})) {
+      let r = el.getBoundingClientRect();
+      if (!/^(BUTTON|SELECT|INPUT)$/.test(el.tagName) && el.textContent.trim()) {
+        const t = document.createRange(); t.selectNodeContents(el); r = t.getBoundingClientRect();
+      }
+      const y = r.top + r.height / 2;
+      if (r.height <= 1 || y < ${box.y} || y > ${box.y + box.height}) continue;
+      n++;
+      const name = (el.textContent.trim() || el.getAttribute("aria-label") || el.tagName).slice(0, 40);
+      if (r.right > ${box.x + box.width - LUFT} + 0.5 || r.right > innerWidth) { fehler.push(name + ": rechter Rand " + Math.round(r.right) + ", Bild endet bei " + Math.round(${box.x + box.width}) + ", Fenster bei " + innerWidth); continue; }
+      if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) { fehler.push(name + ": gekürzt"); continue; }
+      const oben = document.elementFromPoint(r.right - 2, y);
+      if (!oben || !(oben === el || el.contains(oben) || oben === el.closest(".tree-item-self, .menu-item, .sht-hidden-row"))) fehler.push(name + ": rechtes Ende ist abgeschnitten oder verdeckt");
+    }
+    return { n, fehler };
+  `);
+  if (l.n === 0) throw new Error(`rechter Rand: kein Ziel im Ausschnitt (${selektor})`);
+  if (l.fehler.length > 0) throw new Error(`rechter Rand: ${l.fehler.join("; ")}`);
+}
+
+/** Prüfung am fertigen Bild: in den rechten `LUFT` Pixeln ist jede Bildzeile einfarbig, dort steht also weder Schrift noch eine Linie. */
+function randLeer(png: Buffer, dichte: number): void {
+  const breite = png.readUInt32BE(16), hoehe = png.readUInt32BE(20), kanaele = png[25] === 6 ? 4 : 3;
+  if (png[24] !== 8 || (png[25] !== 2 && png[25] !== 6) || png[28] !== 0) throw new Error("randLeer: PNG-Form nicht unterstützt");
+  const daten: Buffer[] = [];
+  for (let i = 8; i < png.length; i += 12 + png.readUInt32BE(i)) if (png.toString("latin1", i + 4, i + 8) === "IDAT") daten.push(png.subarray(i + 8, i + 8 + png.readUInt32BE(i)));
+  const roh = inflateSync(Buffer.concat(daten));
+  const zeile = breite * kanaele;
+  let vor: Uint8Array = new Uint8Array(zeile);
+  let belegt = 0;
+  for (let y = 0; y < hoehe; y++) {
+    const art = roh[y * (zeile + 1)] ?? 0;
+    const z = Uint8Array.from(roh.subarray(y * (zeile + 1) + 1, (y + 1) * (zeile + 1)));
+    for (let i = 0; i < zeile; i++) {
+      const a = i >= kanaele ? (z[i - kanaele] ?? 0) : 0, b = vor[i] ?? 0, c = i >= kanaele ? (vor[i - kanaele] ?? 0) : 0;
+      const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+      const p = art === 1 ? a : art === 2 ? b : art === 3 ? (a + b) >> 1 : art === 4 ? (pa <= pb && pa <= pc ? a : pb <= pc ? b : c) : 0;
+      z[i] = ((z[i] ?? 0) + p) & 255;
+    }
+    const ab = (breite - LUFT * dichte) * kanaele;
+    for (let i = ab + kanaele; i < zeile; i++) if (Math.abs((z[i] ?? 0) - (z[ab + (i % kanaele)] ?? 0)) > 8) { belegt++; break; }
+    vor = z;
+  }
+  if (belegt > 0) throw new Error(`rechter Rand im Bild: ${belegt} Bildzeilen haben in den letzten ${LUFT} CSS-Pixeln Inhalt`);
+}
+
 /** Oberer Ausschnitt des Baums für Vorher/Nachher (Kasten 508 × 324): ganze Zeilen, Breite höchstens 253 CSS-Pixel. */
 async function zeilenAusschnitt(cdp: Cdp): Promise<Rect> {
   const m = await cdp.evaluate<{ x: number; y: number; h: number }>(`
@@ -210,7 +268,7 @@ async function menueAufArchiv(cdp: Cdp): Promise<void> {
   `), 4000);
   if (!lage) throw new Error("Rechtsklick auf Archive öffnet kein Menü (nativeMenus?)");
   for (const t of ["Shadow Tree: always show", "Shadow Tree: always hide"]) if (!lage.titel.includes(t)) throw new Error(`Menü ohne „${t}“: ${q(lage.titel)}`);
-  if (lage.r > SPALTE || lage.o < 0 || lage.u > HOEHE) throw new Error(`Menü ragt aus dem Bild: ${q(lage)}`);
+  if (lage.r > SPALTE - LUFT || lage.o < 0 || lage.u > HOEHE) throw new Error(`Menü ragt aus dem Bild: ${q(lage)}`);
   await sleep(400);
 }
 
@@ -227,12 +285,21 @@ async function inZeilenluecke(cdp: Cdp, box: Rect): Promise<Rect> {
     }
     return out;
   `);
-  const frei = (y: number): boolean => texte.every((t) => y <= t.o + 1 || y >= t.u - 1);
+  const frei = (y: number): boolean => texte.every((t) => y <= t.o || y >= t.u);
   for (let d = 0; d <= 60; d++) {
     for (const y of [box.y - d, box.y + d]) if (y >= 0 && frei(y) && frei(y + box.height)) return { ...box, y };
   }
   console.log("      · keine Lage ohne angeschnittene Zeile gefunden, Bild ansehen");
   return box;
+}
+
+/** Aufnahme nur dessen, was im Fenster steht (`captureBeyondViewport: false`): kein Umbau der Seite während der Aufnahme. */
+async function imFenster(cdp: Cdp, clip: Rect, scale: number): Promise<Buffer> {
+  await cdp.send("Page.bringToFront");
+  const res = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false, clip: { ...clip, scale } });
+  const data = (res.result as { data?: string } | undefined)?.data;
+  if (!data) throw new Error("Page.captureScreenshot lieferte kein Bild");
+  return Buffer.from(data, "base64");
 }
 
 interface Einst { sicht: Cdp; schliessen(): Promise<void> }
@@ -247,26 +314,33 @@ async function gruendeStehen(sicht: Cdp): Promise<void> {
   if (q(ist) !== q(GRUENDE)) throw new Error(`Liste „Currently hidden“: ${q(ist)} statt ${q(GRUENDE)}`);
 }
 
-/** Das Einstellungsfenster so schmal ziehen, dass die Liste rund 270 CSS-Pixel misst: Ausschnitt = Liste + 24, bei 12-px-Schrift und Kasten 652 × 680 höchstens 300 CSS-Pixel. */
-async function listeSchmal(sicht: Cdp): Promise<number> {
-  const breite = await sicht.evaluate<number>(`
-    const win = window.require("electron").remote.getCurrentWindow();
-    win.setMinimumSize(200, 200);
-    ${MUSS}
-    const messen = () => muss(".sht-hidden-list", "Die Liste „Currently hidden“").getBoundingClientRect().width;
-    win.setSize(900, 800);
+/** Geometrie abwarten: erst wenn Fensterbreite und Ziel viermal hintereinander gleich stehen, wird gemessen. */
+async function stehtStill(sicht: Cdp, selektor: string): Promise<void> {
+  let zuletzt = "", gleich = 0;
+  const ok = await warte(async () => {
+    const jetzt = await sicht.evaluate<string>(`
+      const e = document.querySelector(${q(selektor)}); if (!e) return "";
+      const r = e.getBoundingClientRect(); return JSON.stringify([innerWidth, innerHeight, r.x, r.y, r.width, r.height]);
+    `);
+    gleich = jetzt !== "" && jetzt === zuletzt ? gleich + 1 : 0;
+    zuletzt = jetzt;
+    return gleich >= 3 ? true : null;
+  }, 10_000, 250);
+  if (!ok) throw new Error(`Die Einstellungen kommen nicht zur Ruhe (${selektor}): ${zuletzt || "Element fehlt"}`);
+}
+
+/**
+ * Das Einstellungsfenster auf Obsidians eigene Mindestbreite (600) bringen, also so schmal, wie ein Nutzer es ziehen kann. Die Mindestgröße
+ * bleibt unangetastet. Das Fenster eines Pop-outs ist `window.electronWindow`.
+ */
+async function fensterSchmal(sicht: Cdp): Promise<void> {
+  await sicht.evaluate(`
+    const win = window.electronWindow ?? window.require("electron").remote.getCurrentWindow();
+    win.setSize(600, 800);
     await new Promise((r) => setTimeout(r, 700));
-    for (let i = 0; i < 8; i++) {
-      const d = 268 - messen();
-      if (Math.abs(d) < 6) break;
-      const [w, h] = win.getSize();
-      win.setSize(Math.round(w + d), h);
-      await new Promise((r) => setTimeout(r, 500));
-    }
-    return messen();
+    return true;
   `);
-  if (breite > 276 || breite < 220) throw new Error(`Liste „Currently hidden“ ist ${Math.round(breite)} px breit, gebraucht 220 bis 276 (Ersatz für Bild 4: drei Textkacheln)`);
-  return breite;
+  await stehtStill(sicht, ".sht-hidden-list");
 }
 
 /** Zum Abschnitt mit `selektor` rollen und warten, bis er steht. */
@@ -293,7 +367,9 @@ function desktopMotiv(name: string, stand: typeof BAUM, ausschnitt: (cdp: Cdp) =
       await zeigerWeg(cdp);
       await fussImBild(cdp);
       await sleep(400);
-      return ausschnitt(cdp);
+      const box = await ausschnitt(cdp);
+      await rechtsFrei(cdp, STELLE, box);
+      return box;
     },
   };
 }
@@ -306,6 +382,8 @@ function mobilMotiv(name: string, stand: typeof BAUM): Motiv<Cdp> {
       const r = await rechteck(cdp, `document.querySelector(${q(EXPLORER)})`);
       if (!r || r.x < 0 || r.x + 100 > TELEFON.width) throw new Error(`Drawer mit dem Baum ist nicht im Bild: ${q(r)}`);
       await sleep(600);
+      // Der Drawer ist schmaler als der Bildschirm: die Namen müssen in ihm Platz haben.
+      await rechtsFrei(cdp, STELLE, { x: 0, y: 0, width: Math.min(TELEFON.width, r.x + r.width), height: TELEFON.height });
       return TELEFON;
     },
   };
@@ -316,6 +394,7 @@ const BEDIENUNG: Motiv<Cdp> = {
   async run(cdp) {
     await zustand(cdp, NACHHER);
     await menueAufArchiv(cdp);
+    await rechtsFrei(cdp, ".menu .menu-item-title", GANZ);
     // Ausschnitte für stueck.json: Menü und die zwei Einträge in Bildpixeln.
     for (const [was, ausdruck] of [["Menü", `document.querySelector(".menu")`], ["always show", eintrag("Shadow Tree: always show")], ["always hide", eintrag("Shadow Tree: always hide")]] as const) {
       const r = await rechteck(cdp, ausdruck);
@@ -360,6 +439,8 @@ async function ausEinstellungen(cdp: Cdp, name: string, herkunft: Herkunft): Pro
             return host.textContent.includes(${q(PIN)}) && !!knopf && knopf.bottom < innerHeight && knopf.top > 0;
           `);
           if (!ok) throw new Error("Abschnitt „Pinned folders“ mit Pin und Add-Knopf ist nicht im Bild");
+          await stehtStill(sicht, ".sht-desc");
+          await rechtsFrei(sicht, [".sht-desc", ".sht-desc ~ .setting-item .setting-item-name", ".sht-desc ~ .setting-item :is(select, input, button, .extra-setting-button)"].join(", "), TELEFON);
           return TELEFON;
         }
         await gruendeStehen(sicht);
@@ -367,21 +448,43 @@ async function ausEinstellungen(cdp: Cdp, name: string, herkunft: Herkunft): Pro
           await zeigeAbschnitt(sicht, ".sht-hidden-list", 140);
           const r = await rechteck(sicht, `document.querySelector(".sht-hidden-list")`);
           if (!r || r.y < 0 || r.y + r.height > TELEFON.height) throw new Error(`Liste nicht ganz im Bild: ${q(r)}`);
+          await stehtStill(sicht, ".sht-hidden-list");
+          await rechtsFrei(sicht, ".sht-hidden-path, .sht-hidden-reason", TELEFON);
           return TELEFON;
         }
-        const breite = await listeSchmal(sicht);
-        const w = Math.round(breite + 24);
-        const h = Math.ceil(w * 1.045);
+        await fensterSchmal(sicht);
         await zeigeAbschnitt(sicht, ".sht-hidden-list", 110);
+        await stehtStill(sicht, ".sht-hidden-list");
+        // Erst jetzt messen: der Ausschnitt folgt der Liste, wie sie im Fenster steht.
         const l = await rechteck(sicht, `document.querySelector(".sht-hidden-list")`);
-        if (!l) throw new Error("Liste fehlt");
+        if (!l) throw new Error("Die Liste „Currently hidden“ fehlt");
+        const w = Math.ceil(l.width) + 24;
+        const h = Math.ceil(w * 1.045);
+        const fenster = await sicht.evaluate<{ w: number; h: number }>(`return { w: innerWidth, h: innerHeight };`);
+        console.log(`      · Einstellungen ${fenster.w} × ${fenster.h}, Liste ${q(l)}`);
+        // Bild 4 (Kasten 652 × 680) verlangt bei 13-px-Schrift höchstens 325 CSS-Pixel Breite.
+        if (w > 325) throw new Error(`Die Liste ist ${Math.round(l.width)} px breit, für 26 px im Bild höchstens 301 (Ersatz für Bild 4: drei Textkacheln Empty, Pattern, Pinned)`);
         const box = await inZeilenluecke(sicht, { x: l.x - 12, y: Math.max(0, l.y - 80), width: w, height: h });
-        const hoehe = await sicht.evaluate<number>(`return innerHeight;`);
-        if (box.y > l.y || box.y + box.height < l.y + l.height || box.y + box.height > hoehe) throw new Error(`Liste passt nicht in den Ausschnitt: ${q({ box, liste: l, hoehe })}`);
+        if (box.x < 0 || box.x + box.width > fenster.w || box.y > l.y || box.y + box.height < l.y + l.height || box.y + box.height > fenster.h) throw new Error(`Liste passt nicht in den Ausschnitt: ${q({ box, liste: l, fenster })}`);
+        await rechtsFrei(sicht, ".sht-hidden-path, .sht-hidden-reason", box);
         return box;
       },
     };
-    return await nimmMotiv(e.sicht, motiv, { outDir: OUT_DIR, dichte: mobil ? 4 : DICHTE, herkunft });
+    const bild = await nimmMotiv(e.sicht, motiv, { outDir: OUT_DIR, dichte: mobil ? 4 : DICHTE, herkunft, aufnahme: imFenster });
+    if (name === "gruende") {
+      try {
+        randLeer(readFileSync(bild), DICHTE);
+      } catch (f) {
+        // Das verworfene Bild bleibt zum Ansehen in der Diagnose.
+        if (env.LISTING_DIAGNOSE) { mkdirSync(env.LISTING_DIAGNOSE, { recursive: true }); writeFileSync(join(env.LISTING_DIAGNOSE, `${name}-verworfen.png`), readFileSync(bild)); }
+        alteWeg(name);
+        throw f;
+      }
+    }
+    return bild;
+  } catch (f) {
+    await diagnose(e.sicht, `${name}-einstellungen`).catch(() => undefined);
+    throw f;
   } finally {
     await e.schliessen();
   }
@@ -392,6 +495,7 @@ async function sequenz(cdp: Cdp, herkunft: Herkunft): Promise<string> {
   await zustand(cdp, VORHER);
   await zeigerWeg(cdp);
   await fussImBild(cdp);
+  await rechtsFrei(cdp, STELLE, GANZ);
   await sleep(600);
   const klicks: { key: string; x: number; y: number }[] = [];
   const stellen: Record<string, number[]> = {};
@@ -422,7 +526,7 @@ async function sequenz(cdp: Cdp, herkunft: Herkunft): Promise<string> {
         await zeigerWeg(cdp);
         await sleep(400);
         const r = await rechteck(cdp, `document.querySelector(".menu")`);
-        if (!r || r.x + r.width > SPALTE || r.y < 0 || r.y + r.height > HOEHE) throw new Error(`Menü ragt aus dem Bild: ${q(r)}`);
+        if (!r || r.x + r.width > SPALTE - LUFT || r.y < 0 || r.y + r.height > HOEHE) throw new Error(`Menü ragt aus dem Bild: ${q(r)}`);
       },
     },
     {
