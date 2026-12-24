@@ -8,7 +8,9 @@
 
 Wer ein Verzeichnis voller Code-Repositories als Vault öffnet, sieht im Datei-Explorer `node_modules`, Build-Ausgaben und Ordner, in denen nie eine Notiz lag. Shadow Tree filtert diese Ansicht. Ein Ordner verschwindet aus dem Datei-Explorer, wenn unter ihm nichts als Inhalt zählt (standardmäßig Markdown-, Canvas- und Base-Dateien) oder wenn ein Ausschlussmuster in `.gitignore`-Art auf ihn passt. Notizen in einem Ordner, den ein Muster ausblendet, zählen für seine Elternordner nicht; ein Repository, dessen einziges Markdown in `node_modules` liegt, verschwindet damit ganz. Nichts wird gelöscht, verschoben oder umbenannt: Die Ordner sind noch da, sie werden nur nicht gezeichnet. Ein Klick auf das Symbol in der Seitenleiste zeigt wieder alles.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/shadow-tree/main/docs/images/hero.png" width="820" alt="Obsidians Datei-Explorer mit aktivem Shadow Tree: der Vault zeigt Welcome.md, repo-deep mit seiner einzigen Notiz drei Ordner tief und repo-notes mit README und docs, während repo-empty, node_modules und dist nicht gezeichnet werden; die Seitenleiste zeigt das Symbol mit dem durchgestrichenen Auge">
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/shadow-tree/main/docs/images/hero-clip.webp" width="800" alt="Im Datei-Explorer wird auf das Augen-Symbol geklickt, und die Ordner Attachments, Manuals, Old backup und Recipes verschwinden. Dann folgt ein Rechtsklick auf den Ordner Archive und die Wahl „Shadow Tree: always hide“, und auch Archive verschwindet."></p>
+
+<p align="center">Ein Klick auf das Auge, und leere Ordner sowie Ordner, auf die ein Ausschlussmuster passt, verschwinden aus dem Datei-Explorer. Per Rechtsklick und <b>immer verstecken</b> (im Clip „always hide“) blendest du einen weiteren Ordner aus. Gelöscht wird nichts.</p>
 
 ## Funktionen
 

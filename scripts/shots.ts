@@ -5,7 +5,7 @@
  * ```bash
  * npm run build && npm run shots -- --setup            # Vault aus dem Fixture bauen (dasselbe wie der GUI-Smoke)
  * # Zweitinstanz mit Vault + englischer Oberfläche starten (obsidian.json UND localStorage["language"] = "en")
- * npm run shots -- --port 9390 [--only hero|revealed|settings|context-menu]
+ * npm run shots -- --port 9390 [--only revealed|settings|context-menu]
  * ```
  *
  * Der Treiber ändert keine Plugin-Daten: Auslieferungszustand (keine Pins, Standard-Muster). Für
@@ -111,8 +111,6 @@ async function main(): Promise<void> {
     await new Promise((r) => setTimeout(r, 800));
     await expandAll(ws);
     await requireUntil(ws, `document.querySelector('.nav-folder-title[data-path="repo-deep/a/b/c"]')`, "Der Ordner repo-deep/a/b/c steht nicht im Explorer", 8000, 250);
-
-    if (want("hero")) await aufnehmen(ws, "hero.png", await explorerBox(ws), outDir);
 
     if (want("revealed")) {
       await ws.evaluate(`app.plugins.plugins[${q(PLUGIN_ID)}].controller.toggleReveal(); return true;`);

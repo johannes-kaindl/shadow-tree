@@ -8,7 +8,9 @@
 
 Open a folder full of code repositories as a vault and the file explorer fills up with `node_modules`, build output and folders that never held a note. Shadow Tree filters that view. A folder disappears from the file explorer when nothing below it counts as content (by default Markdown, Canvas and Base files) or when an ignore pattern in `.gitignore` style matches it. Notes inside a folder that a pattern hides do not count for its parents, so a repository whose only Markdown sits in `node_modules` disappears as a whole. Nothing is deleted, moved or renamed: the folders are still there, they are just not drawn. One click on the ribbon icon shows everything again.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/shadow-tree/main/docs/images/hero.png" width="820" alt="Obsidian's file explorer with Shadow Tree active: the vault shows Welcome.md, repo-deep with its single note three folders down, and repo-notes with README and docs, while repo-empty, node_modules and dist are not drawn; the ribbon shows the eye-off icon">
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/shadow-tree/main/docs/images/hero-clip.webp" width="800" alt="In the file explorer the eye icon is clicked, and the folders Attachments, Manuals, Old backup and Recipes disappear. Then the folder Archive is right-clicked, “Shadow Tree: always hide” is chosen, and Archive disappears too."></p>
+
+<p align="center">Click the eye, and empty folders and folders matching an ignore pattern leave the file explorer. Right-click a folder and choose <b>always hide</b> to hide it as well. Nothing is deleted.</p>
 
 ## Features
 
