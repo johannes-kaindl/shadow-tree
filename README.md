@@ -14,7 +14,7 @@ Open a folder full of code repositories as a vault and the file explorer fills u
 
 ## Features
 
-- **Empty folders vanish** — a folder is empty when no file of a relevant type exists anywhere below it. Which types are relevant is a setting (`md, canvas, base` by default), so a folder that only holds images or code disappears.
+- **Empty folders vanish** — a folder is empty when no file of a relevant type exists anywhere below it. Which types are relevant is a setting (`md, canvas, base` by default), so a folder that only holds images or code disappears. A folder you have just created is empty too and disappears after a quarter of a second: click the eye first, or pin it **always show** in the settings.
 - **Ignore patterns like a `.gitignore`** — one rule per line: `node_modules` matches at any depth, `repo-a/dist` is anchored at the vault root, `*` stays inside a folder name, `**` crosses folders, `!` undoes an earlier rule. Matching folders are hidden even if they contain notes. Defaults: `node_modules`, `dist`, `build`, `coverage`, `__pycache__`.
 - **Pins per folder** — right-click any folder and choose **Shadow Tree: always show** or **always hide**. "Always show" also keeps the folder's parents visible; pins beat every rule.
 - **One switch to see everything** — the ribbon icon (or the command **Toggle hidden folders**) reveals all hidden folders for this session. The icon and its tooltip name the current state.
@@ -30,7 +30,7 @@ Open a folder full of code repositories as a vault and the file explorer fills u
 ## Requirements
 
 - **Obsidian 1.16.2+**, desktop and mobile. On iOS older than 16.4 the stylesheet cannot be applied and folders stay visible; the settings tab says so.
-- Nothing else. The plugin makes no network requests and reads only your vault's folder tree.
+- Nothing else. The plugin makes no network requests. It reads your vault's folder tree (folder names and file types, never file contents). With the Sync switch on, it also reads and changes the list of excluded folders of Obsidian Sync on this device.
 
 ## Install
 
@@ -65,7 +65,7 @@ cd shadow-tree && npm install && npm run build
 | Relevant file types | Extensions that count as content, separated by commas or spaces. | `md, canvas, base` |
 | Ignore patterns | One rule per line in `.gitignore` style; matching folders are hidden even with notes inside. See [Ignore patterns](https://github.com/johannes-kaindl/shadow-tree/blob/main/docs/ignore-patterns.md). | `node_modules`, `dist`, `build`, `coverage`, `__pycache__` |
 | Pinned folders | Per-folder overrides: **Always show** or **Always hide**. Added from the folder context menu or here. | none |
-| Also exclude hidden folders from Obsidian Sync | Writes the folders hidden by a pattern or an "always hide" pin into Sync's excluded folders (per device) and removes them again later; folders hidden only because they are empty are left alone. Disabled when Sync is off or not connected to a remote vault. Turn it off before disabling the plugin. | off |
+| Also exclude hidden folders from Obsidian Sync | Writes the folders hidden by a pattern or an "always hide" pin into Sync's excluded folders (that list is kept per device) and removes them again later; folders hidden only because they are empty are left alone. Disabled when Sync is off or not connected to a remote vault. Turn it off before disabling the plugin. | off |
 
 ## Command line
 

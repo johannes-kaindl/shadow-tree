@@ -14,7 +14,7 @@ Wer ein Verzeichnis voller Code-Repositories als Vault öffnet, sieht im Datei-E
 
 ## Funktionen
 
-- **Leere Ordner verschwinden** — ein Ordner ist leer, wenn nirgends unter ihm eine Datei eines relevanten Typs liegt. Welche Typen relevant sind, ist eine Einstellung (`md, canvas, base` als Standard); ein Ordner nur mit Bildern oder Code verschwindet also.
+- **Leere Ordner verschwinden** — ein Ordner ist leer, wenn nirgends unter ihm eine Datei eines relevanten Typs liegt. Welche Typen relevant sind, ist eine Einstellung (`md, canvas, base` als Standard); ein Ordner nur mit Bildern oder Code verschwindet also. Auch ein gerade angelegter Ordner ist leer und verschwindet nach einer Viertelsekunde: Klicke vorher auf das Auge oder pinne ihn in den Einstellungen als **Immer anzeigen** an.
 - **Ausschlussmuster wie eine `.gitignore`** — eine Regel je Zeile: `node_modules` trifft in jeder Tiefe, `repo-a/dist` gilt ab dem Vault-Wurzelordner, `*` bleibt innerhalb eines Ordnernamens, `**` geht über Ordner hinweg, `!` hebt eine frühere Regel auf. Getroffene Ordner werden auch mit Notizen darin ausgeblendet. Standard: `node_modules`, `dist`, `build`, `coverage`, `__pycache__`.
 - **Pins je Ordner** — Rechtsklick auf einen Ordner, dann **Shadow Tree: immer anzeigen** oder **immer verstecken**. „Immer anzeigen“ hält auch die Elternordner sichtbar; Pins schlagen jede Regel.
 - **Ein Schalter für alles** — das Symbol in der Seitenleiste (oder der Befehl **Ausgeblendete Ordner umschalten**) zeigt alle ausgeblendeten Ordner für diese Sitzung. Symbol und Tooltip nennen den aktuellen Zustand.
@@ -30,7 +30,7 @@ Wer ein Verzeichnis voller Code-Repositories als Vault öffnet, sieht im Datei-E
 ## Voraussetzungen
 
 - **Obsidian 1.16.2+**, Desktop und Mobil. Auf iOS älter als 16.4 kann das Stylesheet nicht angewendet werden, die Ordner bleiben sichtbar; der Einstellungs-Tab sagt das.
-- Sonst nichts. Das Plugin macht keine Netzwerkanfragen und liest nur den Ordnerbaum deines Vaults.
+- Sonst nichts. Das Plugin macht keine Netzwerkanfragen. Es liest den Ordnerbaum deines Vaults (Ordnernamen und Dateitypen, nie Dateiinhalte). Mit dem Sync-Schalter liest und ändert es außerdem die Liste der ausgeschlossenen Ordner von Obsidian Sync auf diesem Gerät.
 
 ## Installation
 
@@ -65,7 +65,7 @@ cd shadow-tree && npm install && npm run build
 | Relevante Dateitypen | Endungen, die als Inhalt zählen, durch Komma oder Leerzeichen getrennt. | `md, canvas, base` |
 | Ausschlussmuster | Eine Regel je Zeile in `.gitignore`-Art; getroffene Ordner werden auch mit Notizen ausgeblendet. Siehe [Ignore-Muster](https://github.com/johannes-kaindl/shadow-tree/blob/main/docs/ignore-patterns.md) (englisch). | `node_modules`, `dist`, `build`, `coverage`, `__pycache__` |
 | Angepinnte Ordner | Übersteuerung je Ordner: **Immer anzeigen** oder **Immer verstecken**. Aus dem Kontextmenü oder hier. | keine |
-| Ausgeblendete Ordner auch aus Obsidian Sync ausschließen | Trägt die durch Muster oder „Immer verstecken“-Pin ausgeblendeten Ordner in die ausgeschlossenen Ordner von Sync ein (je Gerät) und nimmt sie später wieder heraus; nur leere Ordner bleiben unangetastet. Gesperrt, wenn Sync aus ist oder kein Remote-Vault verbunden ist. Vor dem Deaktivieren des Plugins ausschalten. | aus |
+| Ausgeblendete Ordner auch aus Obsidian Sync ausschließen | Trägt die durch Muster oder „Immer verstecken“-Pin ausgeblendeten Ordner in die ausgeschlossenen Ordner von Sync ein (diese Liste führt jedes Gerät für sich) und nimmt sie später wieder heraus; nur leere Ordner bleiben unangetastet. Gesperrt, wenn Sync aus ist oder kein Remote-Vault verbunden ist. Vor dem Deaktivieren des Plugins ausschalten. | aus |
 
 ## Kommandozeile
 

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- README and guides say what the Sync switch does: it reads and changes Sync's list of excluded folders, that list is kept per device, and the switch travels with your plugin settings. They also say that a folder you just created disappears until it holds a note.
+
 ## [0.6.2] — 2026-12-23
 
 ### Changed

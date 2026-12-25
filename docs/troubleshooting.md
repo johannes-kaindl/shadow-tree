@@ -14,6 +14,10 @@ Each entry names the symptom, the cause and what to do. The first stop is always
 
 **Cause:** no file with a relevant extension exists anywhere below the folder. The default relevant types are `md`, `canvas` and `base`; a folder that holds only images, PDFs or code counts as empty. **What to do:** add the extension under **Relevant file types** (for example `pdf`), or pin the folder **Always show** (right-click after revealing everything, or the **Add** row under **Pinned folders**).
 
+### A folder I just created is gone
+
+**Cause:** a new folder has no notes yet, so it counts as empty and leaves the file explorer after a quarter of a second. It exists on disk. **What to do:** click the eye icon in the ribbon before you create folders, put the first note into the folder, or add it under **Pinned folders** as **Always show**.
+
 ### The reason says "pattern …"
 
 **Cause:** the named ignore pattern matches the folder or one of its parents. A pattern without slash matches a folder **name** at any depth, so `build` also hides `repo-a/docs/build`. **What to do:** narrow the pattern (anchor it: `repo-a/build`), add an exception line after it (`!repo-a/docs/build`), or pin the folder **Always show**. See [Ignore patterns](ignore-patterns.md).
