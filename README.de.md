@@ -109,7 +109,7 @@ Error: no folder at "nowhere" (not-found) folder= takes the path of a folder fro
 
 ## So funktioniert es
 
-Das Plugin fasst das DOM des Datei-Explorers nie an. Es liest den Ordnerbaum des Vaults über die Obsidian-API, berechnet die obersten ausgeblendeten Ordner und installiert ein Stylesheet (ein Constructable Stylesheet am Hauptfenster und am Telefon an jeder Seitenleiste, die dort ein eigenes Dokument ist) mit einer Regel je Ordner, verankert am `data-path`-Attribut des Ordners. Der Baum wird eine Viertelsekunde nach der letzten Anlage, Löschung oder Umbenennung neu berechnet. Weil das Plugin nur ausblendet, tauchen im schlimmsten Fall eines Obsidian-Updates, das die Explorer-Struktur ändert, die Ordner wieder auf; verloren geht nichts. Den Code-Aufbau beschreibt [`AGENTS.md`](https://github.com/johannes-kaindl/shadow-tree/blob/main/AGENTS.md).
+Das Plugin fasst das DOM des Datei-Explorers nie an. Es liest den Ordnerbaum des Vaults über die Obsidian-API, berechnet die obersten ausgeblendeten Ordner und installiert ein Stylesheet (ein Constructable Stylesheet am Hauptfenster, an jedem Pop-out-Fenster mit einem Datei-Explorer und am Telefon an jeder Seitenleiste, die dort ein eigenes Dokument ist) mit einer Regel je Ordner, verankert am `data-path`-Attribut des Ordners. Der Baum wird eine Viertelsekunde nach der letzten Anlage, Löschung oder Umbenennung neu berechnet. Weil das Plugin nur ausblendet, tauchen im schlimmsten Fall eines Obsidian-Updates, das die Explorer-Struktur ändert, die Ordner wieder auf; verloren geht nichts. Den Code-Aufbau beschreibt [`AGENTS.md`](https://github.com/johannes-kaindl/shadow-tree/blob/main/AGENTS.md).
 
 ## Grenzen
 
@@ -117,7 +117,6 @@ Das Plugin fasst das DOM des Datei-Explorers nie an. Es liest den Ordnerbaum des
 - **Dot-Ordner** wie `.obsidian` zeigt Obsidians Datei-Explorer nie; das Plugin kann sie nicht sichtbar machen.
 - **Nur Ordner** werden ausgeblendet, nie einzelne Dateien.
 - **Der Sync-Ausschluss gilt je Gerät.** Obsidian Sync führt seine ausgeschlossenen Ordner auf jedem Gerät; das Plugin schreibt die Liste des Geräts, auf dem es läuft. Die Ausschlussliste ist ein interner Teil des Sync-Core-Plugins ohne öffentliche API; ändert eine künftige Obsidian-Version sie, wird der Schalter gesperrt und die Statuszeile sagt warum, aber schon geschriebene Einträge bleiben in der Sync-Liste, bis du sie dort entfernst. Dasselbe gilt, wenn du das Plugin deaktivierst, ohne den Schalter vorher auszuschalten.
-- **Pop-out-Fenster.** Das Stylesheet wird nur im Hauptfenster installiert; ein in ein Pop-out-Fenster verschobener Datei-Explorer zeigt alle Ordner.
 - **Muster und Pins unterscheiden Groß- und Kleinschreibung**, wie Obsidians eigene Pfade.
 
 ## Dokumentation

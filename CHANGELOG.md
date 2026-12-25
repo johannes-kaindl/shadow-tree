@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - On the iPhone, folders are now really hidden. With Obsidian 1.16.2 they stayed visible in the file explorer although the plugin counted them as hidden.
+- A file explorer in a pop-out window hides the same folders as the one in the main window. It used to show all of them.
 - A new folder stays in the file explorer while you name it. It used to disappear after a quarter of a second together with the name field, and kept the name “Untitled”.
 
 ## [0.6.2] — 2026-12-23

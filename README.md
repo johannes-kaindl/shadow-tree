@@ -109,7 +109,7 @@ Error: no folder at "nowhere" (not-found) folder= takes the path of a folder fro
 
 ## How it works
 
-The plugin never touches the DOM of the file explorer. It reads the vault's folder tree through the Obsidian API, computes the topmost hidden folders, and installs one stylesheet (a Constructable Stylesheet on the main window and, on the phone, on each sidebar, which is a document of its own there) with one rule per hidden folder, keyed on the folder's `data-path` attribute. The tree is recomputed a quarter second after the last create, delete or rename. Because the plugin only hides, the worst case of an Obsidian update that changes the explorer's markup is that folders reappear; nothing is lost. The code layout is described in [`AGENTS.md`](https://github.com/johannes-kaindl/shadow-tree/blob/main/AGENTS.md).
+The plugin never touches the DOM of the file explorer. It reads the vault's folder tree through the Obsidian API, computes the topmost hidden folders, and installs one stylesheet (a Constructable Stylesheet on the main window, on every pop-out window with a file explorer and, on the phone, on each sidebar, which is a document of its own there) with one rule per hidden folder, keyed on the folder's `data-path` attribute. The tree is recomputed a quarter second after the last create, delete or rename. Because the plugin only hides, the worst case of an Obsidian update that changes the explorer's markup is that folders reappear; nothing is lost. The code layout is described in [`AGENTS.md`](https://github.com/johannes-kaindl/shadow-tree/blob/main/AGENTS.md).
 
 ## Limits
 
@@ -117,7 +117,6 @@ The plugin never touches the DOM of the file explorer. It reads the vault's fold
 - **Dot folders** such as `.obsidian` are never shown by Obsidian's file explorer; the plugin cannot reveal them.
 - **Only folders** are hidden, never single files.
 - **Sync exclusion is per device.** Obsidian Sync keeps its excluded folders on each device; the plugin writes the list of the device it runs on. The exclusion list is an internal part of the Sync core plugin without a public API; if a future Obsidian version changes it, the switch is disabled and the status line says why, but entries already written stay in Sync's list until you remove them there. The same holds when you disable the plugin without turning the switch off first.
-- **Pop-out windows.** The stylesheet is installed in the main window only; a file explorer moved into a pop-out window shows all folders.
 - **Patterns and pins are case-sensitive**, matching Obsidian's own paths.
 
 ## Documentation
