@@ -306,7 +306,7 @@ async function inZeilenluecke(cdp: Cdp, box: Rect): Promise<Rect> {
 
 /** Aufnahme nur dessen, was im Fenster steht (`captureBeyondViewport: false`): kein Umbau der Seite während der Aufnahme. */
 async function imFenster(cdp: Cdp, clip: Rect, scale: number): Promise<Buffer> {
-  await cdp.send("Page.bringToFront");
+  await requireVisible(cdp);
   const res = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false, clip: { ...clip, scale } });
   const data = (res.result as { data?: string } | undefined)?.data;
   if (!data) throw new Error("Page.captureScreenshot lieferte kein Bild");
