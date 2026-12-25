@@ -117,6 +117,7 @@ Das Plugin fasst das DOM des Datei-Explorers nie an. Es liest den Ordnerbaum des
 - **Dot-Ordner** wie `.obsidian` zeigt Obsidians Datei-Explorer nie; das Plugin kann sie nicht sichtbar machen.
 - **Nur Ordner** werden ausgeblendet, nie einzelne Dateien.
 - **Der Sync-Ausschluss gilt je Gerät.** Obsidian Sync führt seine ausgeschlossenen Ordner auf jedem Gerät; das Plugin schreibt die Liste des Geräts, auf dem es läuft. Die Ausschlussliste ist ein interner Teil des Sync-Core-Plugins ohne öffentliche API; ändert eine künftige Obsidian-Version sie, wird der Schalter gesperrt und die Statuszeile sagt warum, aber schon geschriebene Einträge bleiben in der Sync-Liste, bis du sie dort entfernst. Dasselbe gilt, wenn du das Plugin deaktivierst, ohne den Schalter vorher auszuschalten.
+- **iPad und Android sind nicht gemessen.** Das Ausblenden ist am Mac und am iPhone mit Obsidian 1.16.2 gemessen. Auf iPad und Android tut das Plugin dasselbe, geprüft hat es dort noch niemand.
 - **Muster und Pins unterscheiden Groß- und Kleinschreibung**, wie Obsidians eigene Pfade.
 
 ## Dokumentation

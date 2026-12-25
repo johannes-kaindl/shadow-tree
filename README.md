@@ -117,6 +117,7 @@ The plugin never touches the DOM of the file explorer. It reads the vault's fold
 - **Dot folders** such as `.obsidian` are never shown by Obsidian's file explorer; the plugin cannot reveal them.
 - **Only folders** are hidden, never single files.
 - **Sync exclusion is per device.** Obsidian Sync keeps its excluded folders on each device; the plugin writes the list of the device it runs on. The exclusion list is an internal part of the Sync core plugin without a public API; if a future Obsidian version changes it, the switch is disabled and the status line says why, but entries already written stay in Sync's list until you remove them there. The same holds when you disable the plugin without turning the switch off first.
+- **iPad and Android are not measured.** Hiding is measured on a Mac and an iPhone with Obsidian 1.16.2. The plugin does the same on iPad and Android, but nobody has checked it there yet.
 - **Patterns and pins are case-sensitive**, matching Obsidian's own paths.
 
 ## Documentation
