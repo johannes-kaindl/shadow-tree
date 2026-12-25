@@ -14,7 +14,7 @@ Wer ein Verzeichnis voller Code-Repositories als Vault öffnet, sieht im Datei-E
 
 ## Funktionen
 
-- **Leere Ordner verschwinden** — ein Ordner ist leer, wenn nirgends unter ihm eine Datei eines relevanten Typs liegt. Welche Typen relevant sind, ist eine Einstellung (`md, canvas, base` als Standard); ein Ordner nur mit Bildern oder Code verschwindet also. Auch ein gerade angelegter Ordner ist leer und verschwindet nach einer Viertelsekunde: Klicke vorher auf das Auge oder pinne ihn in den Einstellungen als **Immer anzeigen** an.
+- **Leere Ordner verschwinden** — ein Ordner ist leer, wenn nirgends unter ihm eine Datei eines relevanten Typs liegt. Welche Typen relevant sind, ist eine Einstellung (`md, canvas, base` als Standard); ein Ordner nur mit Bildern oder Code verschwindet also. Auch ein gerade angelegter Ordner ist leer und verschwindet, sobald du ihn benannt hast: Klicke vorher auf das Auge oder pinne ihn in den Einstellungen als **Immer anzeigen** an.
 - **Ausschlussmuster wie eine `.gitignore`** — eine Regel je Zeile: `node_modules` trifft in jeder Tiefe, `repo-a/dist` gilt ab dem Vault-Wurzelordner, `*` bleibt innerhalb eines Ordnernamens, `**` geht über Ordner hinweg, `!` hebt eine frühere Regel auf. Getroffene Ordner werden auch mit Notizen darin ausgeblendet. Standard: `node_modules`, `dist`, `build`, `coverage`, `__pycache__`.
 - **Pins je Ordner** — Rechtsklick auf einen Ordner, dann **Shadow Tree: immer anzeigen** oder **immer verstecken**. „Immer anzeigen“ hält auch die Elternordner sichtbar; Pins schlagen jede Regel.
 - **Ein Schalter für alles** — das Symbol in der Seitenleiste (oder der Befehl **Ausgeblendete Ordner umschalten**) zeigt alle ausgeblendeten Ordner für diese Sitzung. Symbol und Tooltip nennen den aktuellen Zustand.

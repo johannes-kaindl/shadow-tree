@@ -16,7 +16,7 @@ Each entry names the symptom, the cause and what to do. The first stop is always
 
 ### A folder I just created is gone
 
-**Cause:** a new folder has no notes yet, so it counts as empty and leaves the file explorer after a quarter of a second. It exists on disk. **What to do:** click the eye icon in the ribbon before you create folders, put the first note into the folder, or add it under **Pinned folders** as **Always show**.
+**Cause:** a new folder has no notes yet, so it counts as empty and leaves the file explorer as soon as you have named it. It exists on disk. **What to do:** click the eye icon in the ribbon before you create folders, put the first note into the folder, or add it under **Pinned folders** as **Always show**.
 
 ### The reason says "pattern …"
 

@@ -14,7 +14,7 @@ Open a folder full of code repositories as a vault and the file explorer fills u
 
 ## Features
 
-- **Empty folders vanish** — a folder is empty when no file of a relevant type exists anywhere below it. Which types are relevant is a setting (`md, canvas, base` by default), so a folder that only holds images or code disappears. A folder you have just created is empty too and disappears after a quarter of a second: click the eye first, or pin it **always show** in the settings.
+- **Empty folders vanish** — a folder is empty when no file of a relevant type exists anywhere below it. Which types are relevant is a setting (`md, canvas, base` by default), so a folder that only holds images or code disappears. A folder you have just created is empty too and disappears as soon as you have named it: click the eye first, or pin it **always show** in the settings.
 - **Ignore patterns like a `.gitignore`** — one rule per line: `node_modules` matches at any depth, `repo-a/dist` is anchored at the vault root, `*` stays inside a folder name, `**` crosses folders, `!` undoes an earlier rule. Matching folders are hidden even if they contain notes. Defaults: `node_modules`, `dist`, `build`, `coverage`, `__pycache__`.
 - **Pins per folder** — right-click any folder and choose **Shadow Tree: always show** or **always hide**. "Always show" also keeps the folder's parents visible; pins beat every rule.
 - **One switch to see everything** — the ribbon icon (or the command **Toggle hidden folders**) reveals all hidden folders for this session. The icon and its tooltip name the current state.

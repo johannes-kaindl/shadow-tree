@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - README and guides say what the Sync switch does: it reads and changes Sync's list of excluded folders, that list is kept per device, and the switch travels with your plugin settings. They also say that a folder you just created disappears until it holds a note.
 
+### Fixed
+
+- A new folder stays in the file explorer while you name it. It used to disappear after a quarter of a second together with the name field, and kept the name “Untitled”.
+
 ## [0.6.2] — 2026-12-23
 
 ### Changed
