@@ -109,7 +109,7 @@ Error: no folder at "nowhere" (not-found) folder= takes the path of a folder fro
 
 ## So funktioniert es
 
-Das Plugin fasst das DOM des Datei-Explorers nie an. Es liest den Ordnerbaum des Vaults über die Obsidian-API, berechnet die obersten ausgeblendeten Ordner und installiert ein Stylesheet (ein Constructable Stylesheet am Hauptfenster) mit einer Regel je Ordner, verankert am `data-path`-Attribut des Ordners. Der Baum wird eine Viertelsekunde nach der letzten Anlage, Löschung oder Umbenennung neu berechnet. Weil das Plugin nur ausblendet, tauchen im schlimmsten Fall eines Obsidian-Updates, das die Explorer-Struktur ändert, die Ordner wieder auf; verloren geht nichts. Den Code-Aufbau beschreibt [`AGENTS.md`](https://github.com/johannes-kaindl/shadow-tree/blob/main/AGENTS.md).
+Das Plugin fasst das DOM des Datei-Explorers nie an. Es liest den Ordnerbaum des Vaults über die Obsidian-API, berechnet die obersten ausgeblendeten Ordner und installiert ein Stylesheet (ein Constructable Stylesheet am Hauptfenster und am Telefon an jeder Seitenleiste, die dort ein eigenes Dokument ist) mit einer Regel je Ordner, verankert am `data-path`-Attribut des Ordners. Der Baum wird eine Viertelsekunde nach der letzten Anlage, Löschung oder Umbenennung neu berechnet. Weil das Plugin nur ausblendet, tauchen im schlimmsten Fall eines Obsidian-Updates, das die Explorer-Struktur ändert, die Ordner wieder auf; verloren geht nichts. Den Code-Aufbau beschreibt [`AGENTS.md`](https://github.com/johannes-kaindl/shadow-tree/blob/main/AGENTS.md).
 
 ## Grenzen
 

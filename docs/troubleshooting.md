@@ -44,6 +44,10 @@ Each entry names the symptom, the cause and what to do. The first stop is always
 
 **Cause:** the session switch is on; the ribbon icon shows an open eye and the tooltip reads **all folders visible**. **What to do:** click the icon or run **Shadow Tree: Toggle hidden folders**.
 
+## On the iPhone nothing is hidden
+
+**Cause:** in Shadow Tree 0.6.2 and older the folders were counted as hidden but stayed in the file explorer, because Obsidian 1.16.2 draws the sidebars of the phone in documents of their own. **What to do:** update the plugin. Pins and patterns stay as they are.
+
 ## The settings tab says the stylesheet cannot be applied
 
 **Cause:** the app version has no Constructable Stylesheets (iOS older than 16.4). The plugin then does nothing visible. **What to do:** update the device; there is no fallback because the alternative (`<style>` elements) is disallowed for community plugins.
