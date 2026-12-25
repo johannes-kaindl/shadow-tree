@@ -11,7 +11,8 @@
 
 /* ── SETTING_STATUS_CSS (src/vendor/kit-obsidian/setting-status.ts) ── */
 .okit-setting-status-host { flex-wrap: wrap; }
-.okit-setting-status-host > .setting-item-info { flex: 1 1 0; }
+.okit-setting-status-host > .setting-item-info { flex: 1 1 12em; }
+.okit-setting-status-host > .setting-item-control { flex: 0 1 auto; margin-inline-start: auto; }
 .okit-setting-status { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
 .okit-setting-status:empty { display: none; }
 .okit-setting-status .okit-status-label { overflow-wrap: anywhere; }
@@ -53,6 +54,10 @@
   color: var(--text-muted);
   font-size: var(--font-ui-small);
   padding: var(--size-4-2) 0;
+}
+/* Am Telefon gibt Obsidian jedem Element der Zeile die volle Breite: ohne Umbruch teilen sich Pfad, Auswahl und Knopf eine Zeile und „Always show“ ist abgeschnitten. */
+.is-phone .sht-pin-add .setting-item-control {
+  flex-wrap: wrap;
 }
 .sht-hidden-list {
   font-size: var(--font-ui-small);

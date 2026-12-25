@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.170.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, TFolder, setIcon, type Plugin } from "obsidian";
 import { t } from "../../../kit/i18n";
 import { debounced, type Debounced } from "../../../kit/debounce";
@@ -18,6 +18,7 @@ import { addPinMenuItems } from "./folder-menu";
 import { syncFacade, type SyncUnavailable } from "../../../kit-obsidian/sync-exclude";
 import { snapshotVault } from "./tree-snapshot";
 import { ShadowTreeSettingTab } from "./settings-tab";
+import { settingsUnread } from "../../../kit-obsidian/external-settings";
 
 export type SyncStatus =
   | { kind: "pending" }
@@ -92,7 +93,7 @@ export class ShadowTreeController {
         persistFallback: true,
       });
     this.syncManaged = this.managedStore.get();
-    this.syncDebounce = debounced(() => { this.applySync(); }, SYNC_DEBOUNCE_MS, {
+    this.syncDebounce = debounced(() => { if (!settingsUnread(this.plugin)) this.applySync(); }, SYNC_DEBOUNCE_MS, {
       setTimeout: (cb: () => void, ms: number) => this.timers.set(cb, ms),
       clearTimeout: (id: number) => { this.timers.clear(id); },
     });
@@ -114,11 +115,9 @@ export class ShadowTreeController {
     this.plugin.addSettingTab(this.settingTab);
     this.cli = registerShadowTreeCli(this.plugin, this);
 
-    // Das Hauptfenster, in dem der Datei-Explorer lebt — nicht activeDocument (Pop-out-Falle, Kit-Modulkopf).
     this.plugin.app.workspace.onLayoutReady(() => {
       if (this.unloaded) return;
-      const doc = this.plugin.app.workspace.rootSplit.doc;
-      this.sheet = this.installSheet(doc, [], true, (e) => { this.onSheetError(e); });
+      this.sheet = this.installSheet(this.plugin.app, [], true, (e) => { this.onSheetError(e); });
       this.sheetSupported = this.sheet.supported;
       this.recompute();
     });
@@ -127,6 +126,7 @@ export class ShadowTreeController {
   unload(): void {
     this.unloaded = true;
     this.viewWatch?.stop();
+    // `cancel`, nicht `flush`: der Sync-Ausschluss ist aus Vault und Einstellungen abgeleitet, der nächste Start rechnet ihn neu; nach dem Entladen wird nicht geschrieben.
     this.syncDebounce.cancel();
     this.sheet?.remove();
     this.sheet = null;

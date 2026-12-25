@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/shadow-tree/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.170.0, src/apps/shadow-tree/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { App, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
 import { normalizeFolderPath, parsePatterns } from "../../../kit/ignore";
@@ -108,7 +108,7 @@ export class ShadowTreeSettingTab extends PluginSettingTab {
     }
     let newPath = "";
     let newState: PinState = "show";
-    const adder = new Setting(host).setName(t("pin.add"));
+    const adder = new Setting(host).setName(t("pin.add")).setClass("sht-pin-add");
     adder.addText((tx) => {
       tx.setPlaceholder(t("pin.addPlaceholder"));
       tx.inputEl.setAttribute("aria-label", t("pin.ariaPath"));

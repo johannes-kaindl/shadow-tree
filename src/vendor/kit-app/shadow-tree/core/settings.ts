@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/shadow-tree/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.170.0, src/apps/shadow-tree/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { arrayThen, validateSettings } from "../../../kit/settings_schema";
 import { isRecord } from "../../../kit/is-record";
 import { normalizeFolderPath } from "../../../kit/ignore";
@@ -33,7 +33,7 @@ export const DEFAULT_SETTINGS: ShadowTreeSettings = {
   syncManaged: [],
 };
 
-/** Komma oder Leerzeichen getrennt, klein, ohne führende Punkte, eindeutig, leere raus. */
+/** Komma oder Leerzeichen getrennt, klein, ohne führende Punkte, eindeutig, leere raus. Nicht `splitList` (code-kit): das trennt an EINEM Zeichen und entdoppelt nicht. */
 export function parseExtensions(raw: string): string[] {
   const out: string[] = [];
   for (const part of raw.split(/[\s,]+/)) {

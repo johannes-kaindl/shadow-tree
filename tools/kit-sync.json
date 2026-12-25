@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.161.0"
+      "ref": "0.170.0"
     },
     "code-kit": {
-      "ref": "0.131.0"
+      "ref": "0.146.0"
     }
   },
   "targets": [
@@ -72,7 +72,8 @@
         "sync-exclude",
         "plugin-api",
         "shared-settings",
-        "external-settings"
+        "external-settings",
+        "workspace-documents"
       ],
       "rewrite": [
         [

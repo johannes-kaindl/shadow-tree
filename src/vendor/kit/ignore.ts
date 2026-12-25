@@ -1,16 +1,26 @@
-// vendored from code-kit@0.131.0, src/ts/pure/ignore.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.146.0, src/ts/pure/ignore.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ignore patterns in `.gitignore` style, applied to FOLDER paths only.
  *
  *  Lifted from `shadow-tree/src/core/ignore.ts` (shadow-tree wave 14, spec § 5); the second
- *  consumer is Ghostline. shadow-tree itself still carries its own copy — swapping it over is a
- *  separate job. Pure on purpose: no file system, no vault, so a folder-hiding plugin and a
+ *  consumer was Ghostline. Pure on purpose: no file system, no vault, so a folder-hiding plugin and a
  *  folder-tree plugin read the same rules the same way.
  *
  *  Syntax: one rule per line; `#` comment; `*` inside a segment, `**` across segments, `?` one
  *  character; without a slash the rule matches the folder name at any depth, with a slash the
  *  path from the vault root (leading `/` optional); a trailing `/` has no effect; `!` negates,
- *  the last matching rule wins. Ranges `[abc]` are deliberately literal. */
-export interface IgnoreRule { source: string; negate: boolean; anchored: boolean; regex: RegExp; }
+ *  the last matching rule wins. Ranges `[abc]` are deliberately literal.
+ *
+ *  No regex: a rule comes from a setting, and `*a*a*a*a*b` as a regex backtracks for seconds on one long folder name (5.6 s on 200
+ *  characters). Segments and names are walked with one resume point each (`nameMatches`, `pathMatches`), so a rule costs at most its
+ *  length times the length of the path. Not `glob-match`, although that is linear too: there `?` and `\` are literal, and this module imports nothing. */
+export interface IgnoreRule {
+  source: string;
+  negate: boolean;
+  /** The rule names the path from the root (it has a slash); otherwise the name of the folder at any depth. */
+  anchored: boolean;
+  /** Whether the rule hits: `subject` is the normalized path for an anchored rule, otherwise the last name in it. Negation is not applied. */
+  matches(subject: string): boolean;
+}
 export interface ParsedPatterns { rules: IgnoreRule[]; invalid: string[]; }
 
 /** Trim, collapse doubled slashes, strip slashes at the edges; the root becomes "". */
@@ -18,30 +28,101 @@ export function normalizeFolderPath(raw: string): string {
   return raw.trim().replace(/\/{2,}/g, "/").replace(/^\/+/, "").replace(/\/+$/, "");
 }
 
-const META = /[.*+?^${}()|[\]\\]/g;
-const escape = (c: string): string => c.replace(META, "\\$&");
+/** One segment of a rule: `null` is `**` as a whole segment (any number of folders), a string is a literal name, a list is a name with
+ *  wildcards (UTF-16 units, `ANY` for `?`, `STAR` for `*`). */
+type GlobSegment = null | string | readonly number[];
+const ANY = -1;
+const STAR = -2;
 
-function globToRegexSource(glob: string): string {
-  let out = "";
-  for (let i = 0; i < glob.length; i++) {
-    const c = glob.charAt(i);
-    if (c === "*") {
-      if (glob.charAt(i + 1) === "*") {
-        const atSegmentStart = i === 0 || glob.charAt(i - 1) === "/";
-        if (atSegmentStart && glob.charAt(i + 2) === "/") { out += "(?:.*/)?"; i += 2; continue; }
-        if (atSegmentStart && i + 2 === glob.length) { out += ".*"; i += 1; continue; }
-        out += "[^/]*"; i += 1; continue;
-      }
-      out += "[^/]*";
-    } else if (c === "?") {
-      out += "[^/]";
-    } else if (c === "\\" && i + 1 < glob.length) {
-      out += escape(glob.charAt(i + 1)); i += 1;
+function segmentOf(raw: string, last: boolean): GlobSegment {
+  if (raw === "**") return null;
+  const units: number[] = [];
+  let literal = "";
+  let wild = false;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw.charAt(i);
+    if (c === "*" || c === "?") {
+      units.push(c === "*" ? STAR : ANY);
+      wild = true;
+      continue;
+    }
+    if (c === "\\") {
+      // A backslash masks the next character. Before a slash there is nothing left to mask; at the very end it stands for itself.
+      if (i + 1 < raw.length) i += 1;
+      else if (!last) continue;
+    }
+    units.push(raw.charCodeAt(i));
+    literal += raw.charAt(i);
+  }
+  return wild ? units : literal;
+}
+
+/** One name against one segment. On a mismatch only the LAST star grows: what came before it already fits as far left as possible, so a
+ *  longer earlier star reaches nothing new. Cost: length of the segment times length of the name, for any number of stars. */
+function nameMatches(segment: string | readonly number[], name: string): boolean {
+  if (typeof segment === "string") return segment === name;
+  let s = 0;
+  let n = 0;
+  let star = -1;
+  let from = 0;
+  while (n < name.length) {
+    const unit = segment[s];
+    if (unit === STAR) {
+      star = s;
+      from = n;
+      s += 1;
+    } else if (unit === ANY || unit === name.charCodeAt(n)) {
+      s += 1;
+      n += 1;
+    } else if (star >= 0) {
+      from += 1;
+      s = star + 1;
+      n = from;
     } else {
-      out += escape(c);
+      return false;
     }
   }
-  return out;
+  while (segment[s] === STAR) s += 1;
+  return s === segment.length;
+}
+
+/** The names of a path against the segments of a rule, the same way one level up: `**` (`null`) is the star, a name is the character. */
+function pathMatches(segments: readonly GlobSegment[], names: readonly string[]): boolean {
+  let s = 0;
+  let n = 0;
+  let deep = -1;
+  let from = 0;
+  while (n < names.length) {
+    const segment = segments[s];
+    if (segment === null) {
+      deep = s;
+      from = n;
+      s += 1;
+    } else if (segment !== undefined && nameMatches(segment, names[n] ?? "")) {
+      s += 1;
+      n += 1;
+    } else if (deep >= 0) {
+      from += 1;
+      s = deep + 1;
+      n = from;
+    } else {
+      return false;
+    }
+  }
+  while (segments[s] === null) s += 1;
+  return s === segments.length;
+}
+
+function matcherOf(body: string, anchored: boolean): (subject: string) => boolean {
+  const raw = body.split("/");
+  const segments = raw.map((part, i) => segmentOf(part, i === raw.length - 1));
+  // `docs/**` matches `docs` itself and everything below; after another `**` the last one needs at least one name (`docs/**/**` does not match `docs`).
+  if (segments.length > 1 && segments[segments.length - 1] === null && segments[segments.length - 2] === null) segments[segments.length - 1] = [STAR];
+  const first = segments[0] ?? null;
+  if (!anchored && first !== null) return (subject) => nameMatches(first, subject);
+  // Most paths are out at a literal first name, without splitting them.
+  const head = typeof first === "string" ? first : "";
+  return (subject) => subject.startsWith(head) && pathMatches(segments, subject.split("/"));
 }
 
 export function parsePatterns(text: string): ParsedPatterns {
@@ -58,10 +139,7 @@ export function parsePatterns(text: string): ParsedPatterns {
     const anchored = body.includes("/");
     body = body.replace(/^\/+/, "");
     if (body === "" || body === "**") { invalid.push(line); continue; }
-    const src = globToRegexSource(body);
-    // "docs/**" matches docs itself and everything below: the part after the last slash becomes optional.
-    const withOptionalTail = src.endsWith("/.*") ? `${src.slice(0, -3)}(?:/.*)?` : src;
-    rules.push({ source: line, negate, anchored, regex: new RegExp(`^${withOptionalTail}$`) });
+    rules.push({ source: line, negate, anchored, matches: matcherOf(body, anchored) });
   }
   return { rules, invalid };
 }
@@ -74,7 +152,7 @@ export function matchIgnore(rules: readonly IgnoreRule[], folderPath: string): s
   const name = path.slice(path.lastIndexOf("/") + 1);
   let hit: string | null = null;
   for (const r of rules) {
-    if (r.regex.test(r.anchored ? path : name)) hit = r.negate ? null : r.source;
+    if (r.matches(r.anchored ? path : name)) hit = r.negate ? null : r.source;
   }
   return hit;
 }
@@ -114,7 +192,7 @@ export function isIgnoredByLevels(rules: readonly IgnoreRule[], path: string): b
     const levelPath = segs.slice(0, i).join("/");
     const name = segs[i - 1] ?? "";
     let hit: IgnoreRule | null = null;
-    for (const r of rules) if (r.regex.test(r.anchored ? levelPath : name)) hit = r;
+    for (const r of rules) if (r.matches(r.anchored ? levelPath : name)) hit = r;
     if (hit) ignored = !hit.negate;
   }
   return ignored;
