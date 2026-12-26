@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- If the settings file (`data.json`) cannot be read, Shadow Tree does not start and leaves the file as it is. A notice names the file, and as soon as it can be read again, Shadow Tree starts by itself. If there is no good version, “Start over with default settings” keeps the damaged file under another name.
+- Update Shadow Tree on every device that uses the same vault. Older versions do not know the new setting and ignore it.
+- A notice tells you when a setting could not be saved.
+
+### Fixed
+
+- Folders that Shadow Tree has excluded from Obsidian Sync stay excluded when its settings file is missing or empty and when you start over with default settings. Before, Shadow Tree took them off Sync's list, because the switch and your pins were gone. The same holds on your other devices when they get the new settings. To sync such a folder again, remove it in the settings of Obsidian Sync.
+
 ## [0.6.3] — 2026-12-25
 
 ### Changed

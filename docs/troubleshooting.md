@@ -44,6 +44,18 @@ Each entry names the symptom, the cause and what to do. The first stop is always
 
 **Cause:** the session switch is on; the ribbon icon shows an open eye and the tooltip reads **all folders visible**. **What to do:** click the icon or run **Shadow Tree: Toggle hidden folders**.
 
+## Shadow Tree does not start
+
+> Shadow Tree has not started, because its settings file cannot be read (…).
+
+**Cause:** the plugin's `data.json` is damaged, only half synced or held by another program. Until it can be read, all folders are visible, and the ribbon icon, the settings and the commands are missing. The file stays as it is, and so do the folders that Shadow Tree has excluded from Obsidian Sync. If you closed the notice, **Shadow Tree: Check settings file** in the command palette shows it again. **What to do:** if a sync is still running or another program is using the file, let it finish. Otherwise restore the file from a backup or from the version history of Obsidian Sync. Shadow Tree then starts by itself.
+
+If there is no good version, press **Start over with default settings** in the notice. Your pinned folders are stored in the same file and are gone after that. Folders that Shadow Tree has excluded from Obsidian Sync stay excluded until you remove them under **Settings → Sync → Selective sync → Excluded folders**. Your synced devices get the new settings too. The damaged file stays in the plugin folder as `data-unreadable-….json`; delete it when you no longer need it.
+
+> Shadow Tree: The damaged settings file could not be renamed, so nothing was changed (…).
+
+**What to do:** check whether the file is write-protected or in use by another program, then run **Shadow Tree: Check settings file** and try again.
+
 ## On the iPhone nothing is hidden
 
 **Cause:** in Shadow Tree 0.6.2 and older the folders were counted as hidden but stayed in the file explorer, because Obsidian 1.16.2 draws the sidebars of the phone in documents of their own. **What to do:** update the plugin. Pins and patterns stay as they are.
@@ -72,6 +84,10 @@ The status line under the switch names the reason:
 ## Sync still lists folders after I disabled the plugin
 
 **Cause:** the plugin removes its own entries only while it runs and the switch is turned off; disabling the plugin with the switch on leaves them in Sync's excluded folders. Only folders hidden by a pattern or an "always hide" pin are ever written there. **What to do:** remove them under **Settings → Sync → Selective sync → Excluded folders**, or re-enable the plugin, turn the switch off, then disable it.
+
+## Sync still lists folders after the settings were lost
+
+**Cause:** if the settings file was missing, empty or started over, Shadow Tree no longer knows which entries in Sync's list you wanted, so it leaves all of them there. **What to do:** remove the ones you do not want under **Settings → Sync → Selective sync → Excluded folders**.
 
 ## Notes in hidden folders still appear in search
 
