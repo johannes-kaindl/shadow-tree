@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.6.4] — 2026-12-26
+
 ### Changed
 
 - If the settings file (`data.json`) cannot be read, Shadow Tree does not start and leaves the file as it is. A notice names the file, and as soon as it can be read again, Shadow Tree starts by itself. If there is no good version, “Start over with default settings” keeps the damaged file under another name.
