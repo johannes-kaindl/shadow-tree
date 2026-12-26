@@ -10,6 +10,9 @@
  * F  Notiz anlegen lässt repo-empty erscheinen, Löschen lässt es verschwinden
  * G  Settings-Tab: Hilfe-Zeile zuerst, „Currently hidden“ nennt 3, Sync-Statuszeile nennt einen der drei Zustände (welcher, steht im Detail)
  * H  Verdeckungsprobe: elementFromPoint auf repo-notes trifft die Titelzeile
+ * Einstellungsdatei 1 bis 8: halb geschrieben, leer, Neubeginn über den Knopf, Umbenennen gescheitert, fehlend, nur {} (Dach, README § Einstellungsdatei). Ausgeschlossene Ordner bleiben dabei in Syncs Liste; Sync ist dafür eine Attrappe,
+ *    gemessen wird, was Shadow Tree Sync aufträgt, nicht was Sync daraus macht.
+ * Zweites Gerät 1 bis 4: Auf dem anderen Gerät wurde mit Standardwerten neu begonnen, hier kommt nur dessen Datei an. Ein hier angepinnter Ordner bleibt in Syncs Liste; ein gewöhnlich entfernter Pin nimmt ihn weiter heraus.
  * Der Sync-SCHREIBPFAD wird nicht gemessen (kein Sync-Konto im Staging-Vault) und als „übersprungen“ ausgewiesen.
  *
  * ## Zweitinstanz (eigenes Profil, eigener Port — NICHT die reguläre Instanz anfassen; `--port` ist Pflicht)
@@ -27,13 +30,15 @@
  *
  * Typen: `tsconfig.scripts.json` (im `gate` über `npm run typecheck:scripts`).
  */
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cwd } from "node:process";
 
 import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
-import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, istAbgebrochen, pollUntil, requireVisible, schliesseEinstellungen } from "../../../tools/obsidian-cdp/cdp.js";
+import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, istAbgebrochen, klicke, mitAufraeumen, pollUntil, requireVisible, schliesseEinstellungen } from "../../../tools/obsidian-cdp/cdp.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 import { messeErreichbarkeit, zeichnePflicht } from "../../../tools/obsidian-cdp/pflichtpunkte.js";
+import { EINSTELLUNGSDATEI_PUNKTE, pruefeEinstellungsdatei } from "../../../tools/obsidian-cdp/einstellungsdatei.js";
 
 const REPO_NAME = "shadow-tree";
 const PLUGIN_ID = "shadow-tree";
@@ -53,6 +58,11 @@ const PUNKTE = [
   "H elementFromPoint auf repo-notes trifft die Titelzeile",
   "G Settings: Hilfe-Zeile zuerst, „3 folder(s) are hidden“, Sync-Statuszeile vorhanden",
   "G2 Sync-Schreibpfad (setIgnoreFolders)",
+  ...EINSTELLUNGSDATEI_PUNKTE,
+  "Zweites Gerät 1 Kontrolle: ein Pin, der auf dem anderen Gerät gewöhnlich entfernt wurde, nimmt den Ordner aus Syncs Liste",
+  "Zweites Gerät 2 Neubeginn auf dem anderen Gerät, Schalter noch aus: der hier angepinnte Ordner bleibt in Syncs Liste",
+  "Zweites Gerät 3 Neubeginn, Schalter wieder an, nur diese Fassung kommt an: der hier angepinnte Ordner bleibt in Syncs Liste",
+  "Zweites Gerät 4 wie 3, die Datei kommt an, während das Plugin aus ist: der hier angepinnte Ordner bleibt in Syncs Liste",
 ] as const;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
@@ -85,6 +95,61 @@ async function expand(cdp: Cdp, path: string): Promise<boolean> {
     if (folder && folder.classList.contains("is-collapsed")) el.click();
     return { ok: true };
   `)).ok;
+}
+
+/** Obsidian Sync mit Konto gibt es im Staging-Vault nicht: Nur der Eintrag in `internalPlugins` ist ersetzt, die Liste beginnt mit einem fremden Eintrag. */
+const SYNC_ATTRAPPE = `window.__echtesSync ??= app.internalPlugins.plugins.sync; const filter = { ignoreFolders: ["Eigenes"] };
+  app.internalPlugins.plugins.sync = { enabled: true, instance: { vaultId: "probe", filter, setIgnoreFolders: (p) => { filter.ignoreFolders = [...p]; } } };`;
+const SYNC_ZURUECK = `if (window.__echtesSync) app.internalPlugins.plugins.sync = window.__echtesSync; delete window.__echtesSync;`;
+
+/** Dieses Fenster ist das zweite Gerät: eigene Einträge in Syncs Liste und im Gerätespeicher, der Ordner `repo-notes/docs` ist hier angepinnt. Vom anderen Gerät kommt nur die Datei an, über das Dateisystem wie bei einem Abgleich. */
+async function zweitesGeraet(cdp: Cdp, datei: string): Promise<void> {
+  const PIN = "repo-notes/docs", MUSTER = "repo-notes/node_modules", FREMD = "Eigenes";
+  const [KONTROLLE, AUS, AN, BEIM_START] = PUNKTE.filter((p) => p.startsWith("Zweites Gerät"));
+  if (KONTROLLE === undefined || AUS === undefined || AN === undefined || BEIM_START === undefined) throw new Error("Die Punkte „Zweites Gerät“ fehlen in PUNKTE.");
+  const pfad = `app.vault.configDir + ${q(`/plugins/${PLUGIN_ID}/data.json`)}`;
+  const warte = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+  const liste = (): Promise<string[]> => cdp.evaluate<string[]>(`return [...app.internalPlugins.plugins.sync.instance.filter.ignoreFolders];`);
+  const schalte = (an: boolean): Promise<boolean> => cdp.evaluate<boolean>(`await app.plugins.${an ? "enablePlugin" : "disablePlugin"}(${q(PLUGIN_ID)}); return true;`);
+  const original = await cdp.evaluate<string | null>(`return (await app.vault.adapter.exists(${pfad})) ? await app.vault.adapter.read(${pfad}) : null;`);
+
+  /** Stellt das zweite Gerät her und liefert seine Einstellungen. `null`, wenn die Einträge nicht in der Liste stehen. */
+  const richteEin = async (kennung: string): Promise<Record<string, unknown> | null> => {
+    await schalte(false);
+    await cdp.evaluate(`${SYNC_ATTRAPPE} return true;`);
+    writeFileSync(datei, JSON.stringify({ syncExclude: true, settingsId: kennung, pins: { [PIN]: "hide" } }));
+    await warte(500);
+    await schalte(true);
+    await warte(4500);
+    const l = await liste();
+    return [PIN, MUSTER, FREMD].every((x) => l.includes(x)) ? cdp.evaluate<Record<string, unknown>>(`return JSON.parse(JSON.stringify(app.plugins.plugins[${q(PLUGIN_ID)}].controller.settings));`) : null;
+  };
+  const fahre = async (punkt: (typeof PUNKTE)[number], kennung: string, neu: Record<string, unknown>, o: { aus: boolean; pinBleibt: boolean; musterBleibt: boolean }): Promise<void> => {
+    const vorher = await richteEin(kennung);
+    if (vorher === null) { bilanz.unmeasured(punkt, `Ausgangslage steht nicht: ${q(await liste())}`); return; }
+    if (o.aus) await schalte(false);
+    writeFileSync(datei, JSON.stringify({ ...vorher, pins: {}, ...neu }, undefined, 2));
+    if (o.aus) { await warte(500); await schalte(true); }
+    // Erst wenn das Plugin mit der neuen Datei arbeitet, sagt die Liste etwas.
+    const da = await pollUntil<{ ok: boolean }>(cdp, `const s = app.plugins.plugins[${q(PLUGIN_ID)}]?.controller?.settings; return s && Object.keys(s.pins).length === 0 && s.syncExclude === ${q(neu["syncExclude"] ?? true)} ? { ok: true } : null;`, 15_000, 200);
+    if (da === null) { bilanz.unmeasured(punkt, "die Datei des anderen Geräts kam im Plugin nicht an"); return; }
+    await warte(4500);
+    const l = await liste();
+    record(punkt, l.includes(PIN) === o.pinBleibt && l.includes(MUSTER) === o.musterBleibt && l.includes(FREMD), `Syncs Liste: ${q(l)}`);
+  };
+
+  await mitAufraeumen(async () => {
+    await fahre(KONTROLLE, "probe-alt-1", {}, { aus: false, pinBleibt: false, musterBleibt: true });
+    await fahre(AUS, "probe-alt-2", { settingsId: "probe-neu-2", syncExclude: false }, { aus: false, pinBleibt: true, musterBleibt: true });
+    await fahre(AN, "probe-alt-3", { settingsId: "probe-neu-3" }, { aus: false, pinBleibt: true, musterBleibt: true });
+    await fahre(BEIM_START, "probe-alt-4", { settingsId: "probe-neu-4" }, { aus: true, pinBleibt: true, musterBleibt: true });
+  }, () => cdp.evaluate(`
+    await app.plugins.disablePlugin(${q(PLUGIN_ID)});
+    ${SYNC_ZURUECK}
+    if (${q(original)} === null) { if (await app.vault.adapter.exists(${pfad})) await app.vault.adapter.remove(${pfad}); } else await app.vault.adapter.write(${pfad}, ${q(original)});
+    await app.plugins.enablePlugin(${q(PLUGIN_ID)});
+    return true;
+  `), "Einstellungen und Obsidian Sync zurück");
 }
 
 function setup(): void {
@@ -244,6 +309,21 @@ async function main(): Promise<void> {
     await schliesseEinstellungen(cdp).catch(() => undefined);
     await pollUntil<{ ok: boolean }>(cdp, `return document.querySelector(".modal-container") ? null : { ok: true };`, 4000, 200);
 
+    // --- Einstellungsdatei --------------------------------------------------------
+    // Zuletzt: Das Plugin startet dabei sechzehnmal neu.
+    console.log("\nEinstellungsdatei · beschädigt, leer, fehlend, {}");
+    await pruefeEinstellungsdatei(cdp, { klicke: (a) => klicke(cdp, a, args.klickModus()), mitAufraeumen }, bilanz, {
+      pluginId: PLUGIN_ID,
+      gut: { syncExclude: true },
+      nachNeubeginn: { syncExclude: false },
+      vorher: SYNC_ATTRAPPE,
+      nachher: SYNC_ZURUECK,
+      probe: `return app.internalPlugins.plugins.sync.instance.filter.ignoreFolders.includes("repo-notes/node_modules");`,
+      probeNachMs: 4500,
+    });
+
+    console.log("\nZweites Gerät · Neubeginn auf dem anderen");
+    await zweitesGeraet(cdp, join(vaultInfo.basePath, vaultInfo.configDir, "plugins", PLUGIN_ID, "data.json"));
   } finally {
     // Aufräumen auf den Vorwert — im Normalweg über `schliesse()`, nach Ctrl-C ruft das Abbruch-Modul den Schritt.
     await zustand.schliesse();
