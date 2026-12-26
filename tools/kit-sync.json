@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.170.0"
+      "ref": "0.171.2"
     },
     "code-kit": {
-      "ref": "0.146.0"
+      "ref": "0.149.2"
     }
   },
   "targets": [
@@ -49,7 +49,8 @@
         "string-list",
         "timeout",
         "validate-input",
-        "filename-template"
+        "filename-template",
+        "sha256"
       ]
     },
     {
@@ -73,7 +74,9 @@
         "plugin-api",
         "shared-settings",
         "external-settings",
-        "workspace-documents"
+        "workspace-documents",
+        "plugin-dir",
+        "settings-file-notices"
       ],
       "rewrite": [
         [
@@ -117,7 +120,8 @@
       "from": "src/testing",
       "modules": [
         "obsidian-mock",
-        "kit-css"
+        "kit-css",
+        "window-timers"
       ]
     },
     {

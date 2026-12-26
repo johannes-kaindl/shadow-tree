@@ -1,11 +1,13 @@
-// vendored from obsidian-kit@0.170.0, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/shadow-tree/obsidian/controller.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, TFolder, setIcon, type Plugin } from "obsidian";
 import { t } from "../../../kit/i18n";
 import { debounced, type Debounced } from "../../../kit/debounce";
 import { errorMessage } from "../../../kit/error-message";
 import { normalizeFolderPath } from "../../../kit/ignore";
+import { isRecord } from "../../../kit/is-record";
 import { createDeviceStore, type DeviceValue } from "../../../kit-obsidian/device-store";
 import { watchFolder, type FolderWatch } from "../../../kit-obsidian/watch-folder";
+import { startedOver } from "../../../kit-obsidian/external-settings";
 import { installFolderHide, type FolderHideHandle } from "../../../kit-obsidian/folder-hide";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { tn } from "../strings";
@@ -18,7 +20,6 @@ import { addPinMenuItems } from "./folder-menu";
 import { syncFacade, type SyncUnavailable } from "../../../kit-obsidian/sync-exclude";
 import { snapshotVault } from "./tree-snapshot";
 import { ShadowTreeSettingTab } from "./settings-tab";
-import { settingsUnread } from "../../../kit-obsidian/external-settings";
 
 export type SyncStatus =
   | { kind: "pending" }
@@ -38,6 +39,10 @@ export const VIEW_DEBOUNCE_MS = 250;
 export const SYNC_DEBOUNCE_MS = 3000;
 /** Name im gerätelokalen Speicher (Schlüssel `shadow-tree-sync-managed`). Nicht ändern: der Wert liegt nur auf dem Gerät, ein neuer Name verwaiste ihn. */
 const SYNC_MANAGED_KEY = "sync-managed";
+/** Die Kennung der Einstellungen, mit denen dieses Gerät zuletzt gearbeitet hat (`settingsId`). */
+const KNOWN_SETTINGS_KEY = "known-settings";
+/** Shadow Tree schreibt immer alle Werte: Ohne einen einzigen fehlt die Datei, oder sie ist leer. */
+const noValues = (raw: unknown): boolean => !isRecord(raw) || Object.keys(raw).length === 0;
 
 /** Zeitgeber, injizierbar für Tests (`window.setTimeout` im Plugin). */
 export interface Timers { set: (cb: () => void, ms: number) => number; clear: (id: number) => void; }
@@ -66,6 +71,7 @@ export class ShadowTreeController {
   private viewWatch: FolderWatch | null = null;
   private syncDebounce!: Debounced<[], void>;
   private managedStore!: DeviceValue<string[]>;
+  private knownSettings!: DeviceValue<string>;
   private lastSync: SyncStatus = { kind: "pending" };
   /** Nach einem Wurf von `setIgnoreFolders` ist unklar, ob Sync die Liste gespeichert hat: der nächste Lauf schreibt
    *  dieselbe Liste noch einmal, auch wenn der Plan „unverändert“ sagt. */
@@ -83,17 +89,24 @@ export class ShadowTreeController {
 
   /** Lädt die Einstellungen und registriert Ribbon, Befehl, Ordnermenü, Vault-Beobachtung, Einstellungen und die CLI-Befehle; die Sprache setzt der Aufrufer vorher (`mountShadowTree`). */
   async load(): Promise<void> {
-    this.settings = loadSettings(await this.plugin.loadData());
+    const stored: unknown = await this.plugin.loadData();
+    this.settings = loadSettings(stored);
     // Fehlt der Wert auf diesem Gerät (oder ist er kaputt), gilt die Liste aus `data.json` (Altbestand bis 0.4.0) und wird sofort hier abgelegt;
     // auch eine leere Liste ist danach ein eigener Stand, der alte Einträge nicht zurückholt.
-    this.managedStore = createDeviceStore(this.plugin.app, this.plugin.manifest.id, { onFinding: (f) => { console.warn(`shadow-tree: ${f.message}`); } })
-      .value<string[]>(SYNC_MANAGED_KEY, {
-        fallback: () => [...this.settings.syncManaged],
-        parse: (raw) => (Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string").map(normalizeFolderPath).filter((x) => x !== "") : undefined),
-        persistFallback: true,
-      });
+    const device = createDeviceStore(this.plugin.app, this.plugin.manifest.id, { onFinding: (f) => { console.warn(`shadow-tree: ${f.message}`); } });
+    this.managedStore = device.value<string[]>(SYNC_MANAGED_KEY, {
+      fallback: () => [...this.settings.syncManaged],
+      parse: (raw) => (Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string").map(normalizeFolderPath).filter((x) => x !== "") : undefined),
+      persistFallback: true,
+    });
+    this.knownSettings = device.value<string>(KNOWN_SETTINGS_KEY, { fallback: () => "", parse: (raw) => (typeof raw === "string" ? raw : undefined) });
     this.syncManaged = this.managedStore.get();
-    this.syncDebounce = debounced(() => { if (!settingsUnread(this.plugin)) this.applySync(); }, SYNC_DEBOUNCE_MS, {
+    // Fehlt die Datei nur, steht die Kennung erst mit dem nächsten Speichern darin: Eine neue Installation schreibt beim Start nichts.
+    if (noValues(stored)) this.settings.settingsId = crypto.randomUUID();
+    // `saveData` und nicht `saveSettings`: das rechnete schon neu, bevor hier alles steht.
+    if (startedOver(this.plugin)) await this.plugin.saveData(this.settings);
+    this.releaseUnknown();
+    this.syncDebounce = debounced(() => { this.applySync(); }, SYNC_DEBOUNCE_MS, {
       setTimeout: (cb: () => void, ms: number) => this.timers.set(cb, ms),
       clearTimeout: (id: number) => { this.timers.clear(id); },
     });
@@ -138,9 +151,21 @@ export class ShadowTreeController {
     this.recompute();
   }
 
+  /** Ging die Einstellungsdatei verloren, steht der Schalter auf „aus“ und die Pins fehlen, ohne dass die Person das wollte. Die eigenen Einträge in Syncs Liste gehören dann ihr: Shadow Tree nimmt sie nicht mehr zurück,
+   *  sonst lüde Obsidian Sync Ordner hoch, die ausgeschlossen waren. Das gilt je Kennung und Gerät einmal, danach trägt der Schalter wieder ein und aus. */
+  private releaseUnknown(): void {
+    const id = this.settings.settingsId;
+    if (id === "" || id === this.knownSettings.get()) return;
+    this.syncManaged = [];
+    this.managedStore.set([]);
+    this.knownSettings.set(id);
+  }
+
   /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start, ohne zu speichern. */
   reloadSettings(data: Record<string, unknown>): void {
     this.settings = loadSettings(data);
+    if (noValues(data)) this.settings.settingsId = crypto.randomUUID();
+    this.releaseUnknown();
     // Vor der Layout-Bereitschaft rechnet `onLayoutReady` ohnehin.
     if (this.ready) this.recompute();
     this.settingTab?.update();

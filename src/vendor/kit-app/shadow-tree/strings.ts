@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.170.0, src/apps/shadow-tree/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/shadow-tree/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte von Shadow Tree (UI-STANDARD §10): EN kanonisch, DE vollständig. Die Hilfe-Zeile trägt das Kit (`helpSettingDefinitionFor`), hier stehen nur die Schlüssel der App. Die Schlüsselmengen und Platzhalter prüft `tests/apps/shadow-tree/strings.test.ts`. */
 // Zählform (`<base>.one` / `<base>.many`, Zahl = {0}) aus code-kit; die Aufrufer holen sie weiter hier.
 export { tn } from "../../kit/i18n";
@@ -117,3 +117,9 @@ export const SHADOW_TREE_STRINGS_DE: Record<string, string> = {
 
 /** Beide Sprachen für `initPluginLanguage({ strings })`. */
 export const SHADOW_TREE_STRINGS = { en: SHADOW_TREE_STRINGS_EN, de: SHADOW_TREE_STRINGS_DE };
+
+/** Was ein Neubeginn mit Standardwerten kostet (Kit `external-settings`, `startOver`). */
+export const START_OVER = {
+  en: "Your pinned folders are stored in the same file and are gone after that. Folders that Shadow Tree has excluded from Obsidian Sync stay excluded until you remove them in the settings of Obsidian Sync.",
+  de: "Deine angepinnten Ordner stehen in derselben Datei und sind danach weg. Ordner, die Shadow Tree von Obsidian Sync ausgeschlossen hat, bleiben ausgeschlossen, bis du sie in den Einstellungen von Obsidian Sync entfernst.",
+};

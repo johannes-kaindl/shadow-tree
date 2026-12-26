@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.170.0, src/apps/shadow-tree/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/apps/shadow-tree/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { arrayThen, validateSettings } from "../../../kit/settings_schema";
 import { isRecord } from "../../../kit/is-record";
 import { normalizeFolderPath } from "../../../kit/ignore";
@@ -15,6 +15,9 @@ export interface ShadowTreeSettings {
   pins: Record<string, PinState>;
   /** Opt-in: ausgeblendete Ordner auch aus Obsidian Sync ausschließen (Spec § 7). */
   syncExclude: boolean;
+  /** Kennung dieser Einstellungen: neu, wenn es beim Start keine Datei gab (neue Installation, Neubeginn mit Standardwerten, Datei weg oder leer); leer bei einem Bestand, dem das nie passiert ist. Ein Gerät, das eine neue Kennung sieht,
+   *  nimmt seine Einträge in Syncs Ausschlussliste nicht zurück: Von ihnen weiß diese Datei nichts. Kein Schalter, den die nächste Einstellung zurücksetzt, denn ein anderes Gerät bekommt nur die letzte Fassung der Datei. */
+  settingsId: string;
   /** Altbestand bis 0.4.0: die eigenen Einträge in Syncs Ausschlussliste. Seitdem ist das Zustand des Geräts (`ShadowTreeController.syncManaged`,
    *  gerätelokaler Speicher), weil `data.json` zwischen Geräten abgeglichen wird. Der Wert wird nur noch gelesen, um ein Gerät ohne eigenen Stand
    *  einmal zu füllen, und unverändert zurückgeschrieben: ein anderes Gerät hat ihn vielleicht noch nicht gelesen. */
@@ -30,6 +33,7 @@ export const DEFAULT_SETTINGS: ShadowTreeSettings = {
   ignorePatterns: DEFAULT_PATTERNS,
   pins: {},
   syncExclude: false,
+  settingsId: "",
   syncManaged: [],
 };
 

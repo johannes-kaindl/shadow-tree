@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.170.0, src/obsidian/folder-hide.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.2, src/obsidian/folder-hide.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Hängt das Ausblende-Stylesheet aus `pure/folder-hide` an ein Dokument — per Constructable
  *  Stylesheet, weil ein `<style>`-Element die Store-Lint-Regel `no-forbidden-elements` verletzt.
  *
@@ -34,10 +34,12 @@ export function installFolderHide(
   hide: boolean,
   onError: (e: unknown) => void = () => {},
 ): FolderHideHandle {
-  const sheet = installWorkspaceSheet(app, buildHideCss(folder, hide), onError);
+  // Auch ein Ordner, der kein Text ist (`null` in einer von Hand geänderten data.json), bricht das Laden nicht ab: dann bleibt alles sichtbar.
+  const css = (f: string | readonly string[], h: boolean): string => { try { return buildHideCss(f, h); } catch (e) { onError(e); return ""; } };
+  const sheet = installWorkspaceSheet(app, css(folder, hide), onError);
   return {
     supported: sheet.supported,
-    update: (f, h) => { sheet.update(buildHideCss(f, h)); },
+    update: (f, h) => { sheet.update(css(f, h)); },
     remove: () => { sheet.remove(); },
   };
 }

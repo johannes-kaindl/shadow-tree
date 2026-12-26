@@ -1,10 +1,10 @@
 {
   "source": "obsidian-kit",
-  "version": "0.170.0",
-  "sha": "a417c33",
+  "version": "0.171.2",
+  "sha": "3efd476",
   "vendored": "folder-hide.ts, vault-path.ts, sync-exclusion-plan.ts, output-target.ts, shared-settings.ts",
-  "code_kit_version": "0.146.0",
-  "code_kit_sha": "5430b73",
-  "code_kit_vendored": "i18n.ts, ignore.ts, debounce.ts, is-record.ts, settings_schema.ts, folder-scope.ts, fold-case.ts, num.ts, rel-path.ts, error-message.ts, cli-contract.ts, split-list.ts, frontmatter-field.ts, iso-date.ts, list-summary.ts, string-list.ts, timeout.ts, validate-input.ts, filename-template.ts",
+  "code_kit_version": "0.149.2",
+  "code_kit_sha": "74112fa",
+  "code_kit_vendored": "i18n.ts, ignore.ts, debounce.ts, is-record.ts, settings_schema.ts, folder-scope.ts, fold-case.ts, num.ts, rel-path.ts, error-message.ts, cli-contract.ts, split-list.ts, frontmatter-field.ts, iso-date.ts, list-summary.ts, string-list.ts, timeout.ts, validate-input.ts, filename-template.ts, sha256.ts",
   "license": "AGPL-3.0-or-later"
 }
