@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.2, src/obsidian/external-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.175.0, src/obsidian/external-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * `data.json` von außen und von innen (Welle 47, erweitert Welle 50): neu einlesen, wenn die Datei von außen geschrieben wurde (Obsidian Sync vom anderen Gerät), nichts überschreiben, was sich
  * nicht lesen ließ, und sagen, wenn ein Speichern verloren ging.
@@ -21,7 +21,10 @@
  * - „Fehlt“ gilt nur, wenn der Plugin-Ordner sich auflisten lässt und die Datei nicht nennt, nie wegen einer Fehlermeldung allein: ist ein Netzlaufwerk ganz weg, fehlt jede Datei. Scheitert nur das Auflisten, zählt, ob sich `manifest.json` lesen lässt.
  *   Grenze: ist `data.json` selbst ein Verweis, dessen Ziel gerade fehlt, sieht das aus wie „fehlt“. Das erste Speichern scheitert dann und wird gemeldet, und kommt das Ziel zurück, gilt, was dort steht.
  * - **Kommt während des Starts eine Fassung von außen an** (neues Gerät, der erste Abgleich läuft), gilt sie: was die App im Start von sich aus speichert (ein Salz, eine Umstellung), geht weder über einen Stand, den sie noch nicht kennt, noch über
- *   eine Datei, die da und nicht lesbar ist. Es entfällt, und nach dem Start liest das Modul neu; gibt es dann gar keine Datei, holt es das Speichern nach. Nicht erfasst: sie kommt erst an, während das Modul sein eigenes Speichern prüft. Speichert danach die Person, solange dort noch eine beschädigte Datei liegt, wird diese überschrieben.
+ *   eine Datei, die da und nicht lesbar ist. Es entfällt, und nach dem Start liest das Modul neu; gibt es dann gar keine Datei, holt es das Speichern nach. Nicht erfasst: sie kommt erst an, während das Modul sein eigenes Speichern prüft.
+ * - **Startete die App ohne Datei, und dann kommt eine unlesbare an** (neues Gerät), geht auch eine Eingabe der Person nicht darüber: der Stand hier besteht aus Vorgaben, und der Abgleich trüge ihn zum anderen Gerät. Ein Hinweis sagt es, sein Knopf
+ *   legt die beschädigte Datei beiseite und speichert den Stand von hier. Ist sie nur gesperrt, wartet die Eingabe, und nach anderthalb Minuten sagt es ein Hinweis. Kommt die ganze Fassung an, gilt sie. Das gilt, bis hier eine lesbare Fassung von außen gilt oder Obsidian neu startet.
+ * - **Scheitert der Start, nachdem die Einstellungen gelesen sind**, läuft die App halb, und einen Stand von außen bekommt sie nicht mehr. Eingaben werden trotzdem gespeichert, auch über eine Fassung, die inzwischen vom anderen Gerät kam.
  * - Wird die Datei erst im Betrieb unlesbar, gilt der Stand im Speicher: er stammt aus einer lesbaren Fassung. Das Modul liest selbst nach, in wachsenden Abständen bis rund drei Minuten, denn Obsidian meldet eine Fassung nur einmal. Ist der
  *   Inhalt beschädigt, heilt ihn das nächste Speichern; es wartet vorher kurz und liest noch einmal: kam inzwischen eine lesbare Fassung an, gilt sie, und das Speichern entfällt. Ist die Datei nur gesperrt, wartet das Speichern nicht.
  *
@@ -32,12 +35,14 @@
  * **Zwei Geräte.** Es gilt die jüngere Eingabe. Dafür trägt ein nachgeholtes Speichern die Uhrzeit der Eingabe, nicht die des Nachholens, und ein Stand, der einem eigenen älteren gleicht, gilt als fremder, wenn die Datei jünger ist als das letzte
  * eigene Speichern. Ersetzt ein Stand von außen eine Eingabe, die noch nicht nachweislich in der Datei stand, sagt es ein Hinweis. Grenzen: Führt Obsidian Sync `data.json` gerade zusammen, geht eine Eingabe aus demselben Augenblick verloren,
  * meist ohne Hinweis (Sync liest die Datei, führt zusammen und schreibt sie danach ganz); Obsidian meldet keine Fassung mit älterer Änderungszeit; und beim allerersten Lesen vergleicht das Modul
- * die Zeiten nicht (zwei Fragen mehr je Plugin und Start), eine Fassung, die genau in diesem Augenblick ankommt, gilt dann erst nach der nächsten Meldung oder dem nächsten Start.
+ * die Zeiten nicht (zwei Fragen mehr je Plugin und Start), eine Fassung, die genau in diesem Augenblick ankommt, gilt dann erst nach der nächsten Meldung oder dem nächsten Start. Geht die Uhr eines Laufwerks vor, oder rundet es Änderungszeiten
+ * auf, kann ein eigener älterer Stand als jüngerer fremder gelten.
  *
  * Eigene Schreibvorgänge verfolgt das Modul (`saveData` wird umhüllt): solange einer läuft, liest es nicht, und beginnt einer während des Lesens, liest es danach neu.
  *
  * Das Modul liest selbst (`plugin.loadData()`). `apply` bekommt nur ein Objekt. Ein leeres Objekt ändert nichts, solange der Stand im Speicher nicht leer ist (sonst gälten überall die Vorgaben). `apply` prüft den Inhalt, tauscht den Stand und
  * **muss einen offenen Einstellungs-Tab neu zeichnen**: seine Zeilen und Felder zeigen sonst den alten Stand (`endpoint-list` verwirft dann die erste Eingabe und zeichnet selbst neu).
+ * Grenze: Wer in diesem Augenblick in einem Feld tippt, verliert dort Fokus und angefangene Eingabe. Das trifft auch ein nachgeholtes Speichern, wenn das Lesen länger als etwa 50 ms dauert; über die öffentliche API ist es nicht zu verhindern (an Attrappen gemessen, nicht am Telefon).
  * `current` liefert den Stand im Speicher (JSON-fähig). Ändert er sich während des Lesens (ersetzt oder an Ort und Stelle, gespeichert oder nicht),
  * ist das Gelesene älter und verfällt.
  * Zwei Meldungen nacheinander laufen nie gleichzeitig: während eines Laufs gemeldete Änderungen ergeben genau einen weiteren. Eine Meldung während des Starts läuft danach einmal nach. Ein Fehler beim Lesen oder aus `apply` landet
@@ -62,6 +67,8 @@ const LOOK_AGAIN_MS = 5000;
 const LATE_MS = 500;
 /** So viele Zeichen eigener Stände bleiben gemerkt, mindestens aber zwanzig Stände: bei gesperrter Datei tippt jemand in ein Textfeld, und jeder Buchstabe ist ein Speichern. */
 const MINE_CHARS = 2_000_000;
+/** So lange wartet `kept` auf die laufende Prüfung eines Speicherns. */
+const KEPT_WAIT_MS = 5000;
 const CHECK_COMMAND = "check-settings-file";
 /** So lange bleibt der Hinweis auf ein verlorenes Speichern weg, nachdem er kam. */
 const REMIND_MS = 300_000;
@@ -115,6 +122,10 @@ export interface SettingsGate {
   look(): Promise<{ text: string | undefined; foreign: boolean }>;
   /** Ein `saveData` in `run` prüft und wiederholt der Aufrufer selbst: das Modul schreibt es nicht später nach. */
   alone<T>(run: () => T): T;
+  /** Wie oft die App bisher gespeichert hat; `kept` sagt, ob das seither Gespeicherte angekommen ist. */
+  calls(): number;
+  /** Trägt `data.json` das letzte Speichern? `kept`, wenn seit `since` keines kam oder die eigene Prüfung es bestätigt hat; sonst wird gelesen. `unknown`: die Datei ist gerade gesperrt, verloren ist damit nichts belegt. Wartet höchstens `KEPT_WAIT_MS`. */
+  kept(since: number): Promise<"kept" | "lost" | "unknown">;
 }
 const gates = new WeakMap<object, SettingsGate>();
 /** Nur für `save-checked`. `undefined`: das Plugin läuft ohne `watchExternalSettings`. */
@@ -131,8 +142,16 @@ export function watchExternalSettings(
   let answered = false;
   /** In der Datei steht vielleicht eine Fassung, die die App nicht kennt: im Start kam eine an, ein Speichern entfiel davor, oder das letzte ging verloren. Bis das Einlesen sie wirklich gelesen hat, sieht jedes Speichern vorher nach. */
   let missed = false;
-  /** Ein Speichern der App im Start, das entfiel, weil dort eine unlesbare Datei lag. Gibt es am Ende gar keine, wird es nachgeholt. */
-  let skipped: (() => Promise<unknown>) | null = null;
+  /** Der Start ist gescheitert: die App läuft halb, `reload` kommt nie. */
+  let crashed = false;
+  /** Obsidian meldete eine Fassung, und sie ließ sich nicht lesen: bis das gelingt, sieht jedes Speichern vorher nach. */
+  let unseen = false;
+  /** Der Stand, den die App zuletzt aus der Datei übernommen hat, bis ein eigenes Speichern bestätigt ist: steht er noch dort, ist nichts Neues angekommen. */
+  let taken: string | undefined;
+  /** Ein Speichern, das entfiel, weil dort eine unlesbare Datei lag und der Stand hier aus Vorgaben stammt. Gibt es am Ende gar keine, wird es nachgeholt. */
+  let skipped: { run: () => Promise<unknown>; early: boolean } | null = null;
+  /** Der Hinweis dazu, wenn es eine Eingabe war, mit dem Knopf, der die beschädigte Datei beiseitelegt. */
+  let asked: Notice | null = null;
   let gone = false;
   let running: Promise<void> | null = null;
   let again = false;
@@ -142,6 +161,10 @@ export function watchExternalSettings(
   let lastRead: string | undefined;
   /** Was dieses Gerät seit dem letzten bestätigten Stand selbst geschrieben hat, das Jüngste zuletzt, und wann das Schreiben fertig war (`Infinity`: noch nicht). */
   const mine = new Map<string, number>();
+  /** Der Wortlaut des letzten eigenen Schreibens, bis er in der Datei gesehen ist. */
+  let sent: string | undefined;
+  /** Zur wartenden Eingabe ist der Hinweis „nicht gespeichert“ schon gekommen. */
+  let toldWaiting = false;
   /** Der Start wartet auf eine lesbare Fassung: Zusage und Antwort darauf. */
   let waiting: { data: Promise<unknown>; answer: (data: Record<string, unknown> | null) => void; notice: Notice | null; api: PropertyDescriptor | undefined } | null = null;
   let started: Promise<void> = Promise.resolve();
@@ -152,10 +175,12 @@ export function watchExternalSettings(
   /** Im Betrieb zuletzt nicht lesbar: der Stand im Speicher ist gut, die Datei nicht. */
   let torn = false;
   /** Ein Speichern, das auf das erneute Lesen wartet, und das Warten selbst. `early`: gerufen im Start, also von der App selbst (ein Salz, eine Umstellung), nicht von der Person. */
-  let pending: { save: () => Promise<unknown>; early: boolean } | null = null;
+  let pending: { save: (exact?: boolean, when?: number) => Promise<unknown>; early: boolean; quiet: boolean } | null = null;
   let healing: Promise<void> | null = null;
   /** Beim Start gab es keine Datei: vor dem ersten Speichern wird nachgesehen, ob inzwischen eine ankam (neues Gerät, der erste Abgleich läuft). */
   let fresh = false;
+  /** Beim Start gab es keine Datei, und seither galt keine von außen: der Stand hier besteht aus Vorgaben und den Eingaben seither. Er geht nie ungefragt über eine Datei, die von außen kam und nicht lesbar ist. */
+  let bare = false;
   let alone = false;
   let closing = false;
   let listening = false;
@@ -176,6 +201,12 @@ export function watchExternalSettings(
   const waits = new Set<() => void>();
   const timers = new Set<number>();
 
+  /** Alle `saveData` der App und der Stand des letzten, als Text vom Zeitpunkt des Aufrufs. */
+  let calls = 0;
+  let lastCall: string | undefined;
+  /** Bis zu welchem Aufruf die eigene Prüfung den Stand in der Datei gesehen hat. */
+  let confirmed = 0;
+
   const host = plugin as unknown as Record<string, unknown>;
   /** Das `loadData` darunter, ohne Warten und ohne Wurf (`undefined`: nicht lesbar). */
   let read = (): Promise<unknown> => Promise.resolve(null);
@@ -190,7 +221,7 @@ export function watchExternalSettings(
     });
   };
   const began = (data: Record<string, unknown> | null): void => {
-    fresh = data === null;
+    bare = fresh = data === null;
     if (fresh) withoutFile.add(plugin);
     else withoutFile.delete(plugin);
   };
@@ -277,7 +308,7 @@ export function watchExternalSettings(
       answered = true;
       began(data);
       // Was die App selbst liest, kennt sie.
-      if (data !== null) lastRead = JSON.stringify(data);
+      if (data !== null) taken = lastRead = JSON.stringify(data);
     }
     // Liest eine App beim Start zweimal, gilt beim zweiten Mal notfalls die Antwort des ersten: halb gestartet warten kann sie nicht.
     else if (answered) return JSON.parse(lastRead ?? "null") as unknown;
@@ -328,6 +359,7 @@ export function watchExternalSettings(
     began(data);
     if (data === null) afterDamage.add(plugin);
     lastRead ??= JSON.stringify(data);
+    taken = JSON.stringify(data);
     waiting = null;
     start?.notice?.hide();
     plugin.removeCommand(CHECK_COMMAND);
@@ -354,9 +386,22 @@ export function watchExternalSettings(
   };
   /** Die Datei ist umbenannt, und noch steht nicht fest, was darin lag: solange heißt „fehlt“ nicht, dass es keine Einstellungen gibt. */
   let moving = false;
-  /** Legt die beschädigte Datei beiseite. Umbenennen statt kopieren und überschreiben: es ist unteilbar, also bleibt auch eine Fassung erhalten, die gerade in diesem Augenblick ankommt, und danach fehlt die Datei wie bei einer neuen Installation. */
+  /** Lässt sich die Datei jetzt lesen, oder ist sie weg? Im Betrieb liest `reload` sie dann ein und holt das entfallene Speichern nach. */
+  const cleared = async (): Promise<boolean> => {
+    if (!loaded && !crashed) return retry();
+    const data = await read();
+    if (gone) return true;
+    if (!isReadable(data) || (data === null && moving)) return false;
+    // Eine halb gestartete App liest nichts mehr ein.
+    if (crashed) await (data === null ? skipped?.run() : forget());
+    else await changed();
+    return true;
+  };
+  /** Zeigt den Hinweis mit dem Knopf wieder. */
+  const repeat = (): void => { if (loaded || crashed) offer(); else void ask(); };
+  /** Legt die beschädigte Datei beiseite, beim Start oder im Betrieb. Umbenennen statt kopieren und überschreiben: es ist unteilbar, also bleibt auch eine Fassung erhalten, die gerade in diesem Augenblick ankommt, und danach fehlt die Datei wie bei einer neuen Installation. */
   const setAside = async (): Promise<void> => {
-    if (await retry()) return;
+    if (await cleared()) return;
     const texts = settingsFileTexts();
     const files = plugin.app.vault.adapter;
     let copy = "";
@@ -372,7 +417,7 @@ export function watchExternalSettings(
         if (!(await files.exists(copy))) break;
         if ((await files.read(copy)) === damaged) twin ??= copy;
       }
-      if (gone || waiting === null) return;
+      if (gone || (waiting === null && !loaded && !crashed)) return;
       const target = copy;
       const move = async (): Promise<Aside | null> => {
         moving = true;
@@ -388,7 +433,7 @@ export function watchExternalSettings(
     } catch (e) {
       moving = false;
       new Notice(texts.startOverFailed(plugin.manifest.name, errorMessage(e)), 0);
-      void ask();
+      repeat();
       return;
     }
     // Beim Beenden nicht geklärt: mit Vorgaben beginnt hier niemand mehr.
@@ -400,9 +445,9 @@ export function watchExternalSettings(
       const extra = copy;
       copy = await files.remove(extra).then(() => twin ?? extra, () => extra);
     }
-    if (!(await retry())) {
+    if (!(await cleared())) {
       if (!back) new Notice(texts.setAside(plugin.manifest.name, copy), 0);
-      void ask();
+      repeat();
       return;
     }
     const empty = fresh;
@@ -440,12 +485,14 @@ export function watchExternalSettings(
   };
 
   wrap("saveData", (call, data) => {
+    calls++;
+    lastCall = JSON.stringify(data);
     if (!answered) return Promise.resolve();
     const quiet = alone;
-    const early = !loaded;
+    const early = !loaded && !crashed;
     const at = Date.now();
-    const save = (): Promise<unknown> => write(call, data, quiet, at, early);
-    return torn || fresh || missed || healing !== null ? heal({ save, early }, torn ? RECHECK_MS : 0) : save();
+    const save = (exact = false, when = at): Promise<unknown> => write(call, data, quiet, when, early, exact);
+    return torn || fresh || missed || unseen || healing !== null ? heal({ save, early, quiet }, torn ? RECHECK_MS : 0) : save();
   });
   /** Holt ein Speichern nach, mit der Uhrzeit der Eingabe: mit der des Nachholens schlüge es im Abgleich eine jüngere Eingabe von einem anderen Gerät. `saveData` setzt immer die von jetzt, der Adapter nimmt sie entgegen. */
   const late = async (call: () => Promise<unknown>, data: unknown, at: number): Promise<void> => {
@@ -458,15 +505,15 @@ export function watchExternalSettings(
     }
   };
   /** Schreibt die Eingabe von `at` und merkt sich, was es war. Liefert, was danach in der Datei stehen muss. */
-  const put = (call: () => Promise<unknown>, data: unknown, at: number, early: boolean): { want: string | undefined; written: Promise<unknown> } => {
+  const put = (call: () => Promise<unknown>, data: unknown, at: number, early: boolean, exact = false): { want: string | undefined; written: Promise<unknown> } => {
     const want = JSON.stringify(data) as string | undefined;
-    if (want !== undefined) remember(want);
+    if (want !== undefined) { remember(want); sent = JSON.stringify(data, undefined, 2); }
     // Beim Start geht keine Eingabe verloren.
     unconfirmed = !early;
     savedAt = at;
     seenAt = readAt;
-    skipped = null;
-    const written = want === undefined || Date.now() - at < LATE_MS ? call() : late(call, data, at);
+    forget();
+    const written = want === undefined || (Date.now() - at < LATE_MS && !(exact && Date.now() > at)) ? call() : late(call, data, at);
     const all: Promise<unknown> = Promise.allSettled([saving, written]).then(() => {
       if (want !== undefined && mine.has(want)) mine.set(want, Date.now());
       if (saving === all) saving = null;
@@ -475,8 +522,8 @@ export function watchExternalSettings(
     saves++;
     return { want, written };
   };
-  const write = (call: () => Promise<unknown>, data: unknown, quiet: boolean, at: number, early: boolean): Promise<unknown> => {
-    const { want, written } = put(call, data, at, early);
+  const write = (call: () => Promise<unknown>, data: unknown, quiet: boolean, at: number, early: boolean, exact = false): Promise<unknown> => {
+    const { want, written } = put(call, data, at, early, exact);
     const turn = saves;
     // Wer selbst prüft, sagt es auch selbst.
     if (quiet) unconfirmed = false;
@@ -506,16 +553,26 @@ export function watchExternalSettings(
     const run = async (): Promise<void> => {
       await pause(ms);
       let found = await look();
-      if (ms === 0 && found.text === undefined) { await pause(RECHECK_MS); found = await look(); }
+      if (ms === 0 && found.text === undefined && (fresh || missed || !found.locked)) { await pause(RECHECK_MS); found = await look(); }
       // Inzwischen hat `reload` einen Stand von außen übernommen.
       if (healing !== own) return;
       const last = pending;
+      const first = fresh;
+      const exact = unseen;
+      // Umbenannt, aber noch nicht geprüft: „fehlt“ heißt gerade nicht, dass es keine gibt.
+      const blind = last !== null && (moving || (found.text === undefined && (last.early || first || (bare && unseen))));
+      if (found.text !== undefined && !moving) unseen = false;
       settled();
-      const blind = last?.early === true && found.text === undefined;
-      if (!found.foreign && !blind) { await last?.save(); return; }
+      // Eine halb gestartete App bekommt keinen Stand von außen mehr: dort gilt die Eingabe.
+      if (!blind && (!found.foreign || crashed)) { await last?.save(exact); return; }
       unconfirmed = last?.early !== true;
       missed = true;
-      if (blind) skipped = last.save;
+      if (blind) unseen = true;
+      // Wer selbst prüft, erfährt es eben und speichert selbst wieder. Eine Eingabe trägt nachgeholt die Uhrzeit, zu der die Person sich dafür entschied.
+      if (blind && !last.quiet) {
+        skipped = { run: () => (last.early ? last.save() : last.save(false, Date.now())), early: last.early };
+        if (!last.early && !found.locked && !clearing) offer();
+      }
       // Nicht darauf warten: `reload` wartet selbst auf laufende Speichern.
       void changed();
     };
@@ -523,6 +580,15 @@ export function watchExternalSettings(
     healing = own;
     track(own);
     return own;
+  };
+  /** Das entfallene Speichern ist überholt: ein neueres schreibt, oder ein Stand von außen gilt. */
+  const forget = (): void => { skipped = null; toldWaiting = false; asked?.hide(); asked = null; };
+  /** Sagt, dass die Eingabe wegen der beschädigten Datei nicht gespeichert ist, und bietet an, diese beiseitezulegen. */
+  const offer = (): void => {
+    if (gone) return;
+    const texts = settingsFileTexts();
+    asked?.hide();
+    asked = noticeWithButton(texts.blocked(plugin.manifest.name, path()), texts.saveAnyway, () => { void startOver(); });
   };
   /** Nichts wartet mehr auf die Datei. */
   const settled = (): void => { pending = healing = null; torn = fresh = false; };
@@ -535,8 +601,11 @@ export function watchExternalSettings(
     if (text !== want) return foreign || younger ? "foreign" : locked ? "locked" : "lost";
     mine.clear();
     mine.set(want, Date.now());
+    sent = undefined;
     toldAt = -Infinity;
-    unconfirmed = missed = false;
+    unconfirmed = missed = unseen = false;
+    taken = undefined;
+    confirmed = calls;
     return "written";
   };
   /** Hält jemand die Datei fest, ist das Speichern nicht verloren, nur noch nicht zu prüfen: rund eine Minute lang wieder lesen. Ein zweites Speichern trüge eine neue Uhrzeit und schlüge damit eine jüngere Eingabe auf einem anderen Gerät. */
@@ -575,6 +644,15 @@ export function watchExternalSettings(
     new Notice((found === "lost" ? texts.notSaved : texts.notChecked)(plugin.manifest.name, path()), 0);
   };
 
+  /** Liegt dort der Anfang dessen, was zuletzt von hier geschrieben und noch nicht gesehen wurde, oder nichts davon? */
+  const isTorso = async (): Promise<boolean> => {
+    if (sent === undefined) return false;
+    try {
+      const raw = await plugin.app.vault.adapter.read(path());
+      return raw.length < sent.length && sent.startsWith(raw);
+    } catch { return false; }
+  };
+
   const reload = async (): Promise<void> => {
     // Ein laufender eigener Schreibvorgang: die Datei trägt noch den alten oder einen halben Stand.
     while (saving !== null) await saving;
@@ -587,30 +665,46 @@ export function watchExternalSettings(
     // Ein eigener Schreibvorgang während des Lesens: das Gelesene kann der alte Stand sein. Danach neu lesen; scheitert das Schreiben, gilt so der Stand von außen.
     if (saves !== seen) { again = true; return; }
     if (!isReadable(data)) {
+      // Ein selbst abgerissenes Schreiben (volle Platte) meldet Obsidian auch: die halbe Datei stammt von hier, das nächste Speichern schreibt sie neu.
+      if (await isTorso()) return;
+      unseen = true;
       // Obsidian meldet eine Fassung nur einmal. Ist sie gerade gesperrt oder erst halb da, noch einmal lesen, in wachsenden Abständen bis rund drei Minuten: sonst gälte sie erst nach der nächsten Eingabe hier, und die ginge dafür verloren.
-      if (reading || unread > 6) return;
+      // Wartet eine Eingabe darauf, hört es nicht auf.
+      const waits = skipped?.early === false;
+      if (waits && torn && asked === null && !clearing) offer();
+      if (reading || (unread > 6 && !waits)) return;
+      // Nicht nur beim sechsten Versuch: die Eingabe kann auch erst danach kommen.
+      if (waits && unread >= 6 && !torn && !toldWaiting) { toldWaiting = true; new Notice(settingsFileTexts().notSaved(plugin.manifest.name, path()), 0); }
       reading = true;
-      later(RECHECK_MS * 2 ** unread++, () => { reading = false; void changed(); });
+      later(RECHECK_MS * 2 ** Math.min(unread++, 6), () => { reading = false; void changed(); });
       return;
     }
+    // Gerade umbenannt und noch nicht geprüft: was darin lag, kann doch noch gelten.
+    if (data === null && moving) return;
+    unseen = false;
     if (data === null) {
       missed = false;
-      if (skipped !== null) track(skipped());
+      if (skipped !== null) track(skipped.run());
       return;
     }
     if (JSON.stringify(current()) !== before) return;
     missed = false;
     lastRead = text;
     // Das letzte eigene Speichern ist nichts Neues, ein älteres eigenes (das letzte ging verloren) auch nicht. Schrieb es inzwischen jemand anders, schon.
-    if (text === [...mine.keys()].at(-1) || (mine.has(text ?? "") && !younger)) return;
-    if (isEmpty(data) && before !== undefined && before !== "null" && before !== "{}") return;
+    const known = text === [...mine.keys()].at(-1) || ((mine.has(text ?? "") || (text === taken && unconfirmed && readAt !== undefined && readAt === seenAt)) && !younger);
+    if (known || (isEmpty(data) && before !== undefined && before !== "null" && before !== "{}")) {
+      // Die unlesbare Datei ist weg, und dort steht nichts, was hier gelten müsste.
+      if (skipped !== null) track(skipped.run());
+      return;
+    }
     // Was hier noch auf die Datei wartet, ist älter als dieser Stand und schriebe ihn sonst gleich wieder zurück.
     if ((pending?.early === false || unconfirmed) && text !== before) new Notice(settingsFileTexts().replaced(plugin.manifest.name), 0);
     settled();
     saves++;
-    unconfirmed = false;
-    skipped = null;
+    unconfirmed = bare = false;
+    forget();
     mine.clear();
+    taken = text;
     await apply(data);
   };
   const run = async (): Promise<void> => {
@@ -641,6 +735,7 @@ export function watchExternalSettings(
     leave();
     for (const id of timers) window.clearTimeout(id);
     waiting?.notice?.hide();
+    asked?.hide();
     // Wartet noch ein Speichern, ist jetzt die letzte Gelegenheit.
     hurry();
   });
@@ -655,6 +750,24 @@ export function watchExternalSettings(
       return { text, foreign };
     },
     alone: (run) => { alone = true; try { return run(); } finally { alone = false; } },
+    calls: () => calls,
+    kept: async (since) => {
+      if (calls === since) return "kept";
+      if (saving !== null || work.size > 0) {
+        let timer: number | undefined;
+        const settle = async (): Promise<void> => { while (saving !== null || work.size > 0) await Promise.allSettled([...work, saving]); };
+        await Promise.race([settle(), new Promise<void>((done) => { timer = window.setTimeout(done, KEPT_WAIT_MS); })]);
+        window.clearTimeout(timer);
+      }
+      // Die eigene Prüfung hat ihn gesehen: was danach von außen kam, hat ihn nicht verloren.
+      if (confirmed === calls) return "kept";
+      const known = lastRead;
+      const { text, foreign, locked } = await look();
+      // Wie oben: das Lesen eben hat einen fremden Stand als bekannt gemerkt, die App bekäme ihn nie.
+      if (foreign) { lastRead = known; missed = true; void changed(); }
+      if (locked) return "unknown";
+      return text === lastCall ? "kept" : "lost";
+    },
   });
   if (options.waitingApi !== undefined && host["api"] === undefined) host["api"] = options.waitingApi;
   // Meldet Obsidian etwas, zählen die Versuche von vorn: die vorigen galten einer anderen Fassung.
@@ -676,7 +789,7 @@ export function watchExternalSettings(
         afterDamage.delete(plugin);
         // Gelöscht wird der Merker erst, wenn das Einlesen wirklich etwas gelesen hat: bis dahin sieht jedes Speichern vorher nach.
         if (missed) void request();
-      }).finally(() => { delete host[WAITS_FOR_SETTINGS]; });
+      }).catch((e: unknown) => { crashed = true; throw e; }).finally(() => { delete host[WAITS_FOR_SETTINGS]; });
       // Nach dem Warten hört niemand mehr auf `onload`: ein Fehler beim Start stünde sonst nirgends.
       void held.then(() => started).catch((e: unknown) => {
         console.error(`[${plugin.manifest.id}] start failed`, e);
