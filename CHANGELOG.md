@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Rare losses in the settings file (`data.json`): a change on a new device no longer overwrites a damaged file that arrives from another device (a notice offers to put it aside and save); a version from another device that cannot be read yet is looked at again before the next save; and a file cut off by a full disk is written again instead of being taken for one from another device.
+- A command line action that changes a setting answers `failed` if the setting did not reach `data.json`, instead of reporting success.
+
 ### Changed
 
 - Shared components updated to obsidian-kit 0.175.0.
