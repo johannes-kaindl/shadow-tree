@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Shared components updated to obsidian-kit 0.175.0.
+
 ## [0.6.4] — 2026-12-26
 
 ### Changed
